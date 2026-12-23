@@ -1,6 +1,11 @@
-# orion
+# ORION, AZHAR et Ultra Foot 26
 
-Jeu de tir à la première personne jouable dans le navigateur (three.js).
-Multijoueur par simple lien : un joueur crée la partie, les autres la rejoignent depuis le menu.
+Jeux jouables dans le navigateur, sur ordinateur, tablette ou téléphone.
+
+- ORION, tir à la première personne : https://vectorh25.github.io/orion/
+- AZHAR, aventure et escalade : https://vectorh25.github.io/orion/azhar/
+- FRACTURE, dans son propre dépôt : https://vectorh25.github.io/fracture/
+
+Pour jouer à plusieurs, envoyez le lien du jeu : un joueur crée la partie, les autres la rejoignent depuis le menu.
 
 Plans des villes : © contributeurs OpenStreetMap, ODbL.

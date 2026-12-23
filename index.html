@@ -112,7 +112,7 @@ button.alt{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px #f3ece166
 </style>
 <section class="scr" id="menu"><figure id="mbg" aria-hidden="true"><video src="img/orion_menu.mp4" muted loop autoplay playsinline preload="auto"></video><img src="img/orion_soldat.webp" alt=""></figure><div>
   <h1>ORION</h1><h2>Ligne de Front</h2>
-  <p>2291. Les Khar, une espèce venue d’au-delà de la nébuleuse, ont percé le bouclier de Nouvelle-Kepler, la colonie humaine la plus avancée du système. Vous êtes Orion, chef d’escouade. Avec Kade, Juno et Sol, évacuez la colonie, traversez le désert de cristaux, éteignez le cœur d’un temple khar et reprenez la station orbitale Égide au Prélat qui commande l’invasion. Quatre zones, vingt missions, cinq classes d’ennemis, un mode survie, la coopération et une arène en ligne, des armes à plasma et des véhicules à piloter. Clavier, écran tactile ou manette.</p>
+  <p>2291. Les Khar, une espèce venue d’au-delà de la nébuleuse, ont percé le bouclier de Nouvelle-Kepler, la colonie humaine la plus avancée du système. Vous êtes Orion, chef d’escouade. Avec Kade, Juno et Sol, évacuez la colonie, traversez le désert de cristaux, éteignez le cœur d’un temple khar et reprenez la station orbitale Égide au Prélat qui commande l’invasion. Quatre zones, vingt missions, des opérations à médailles, cinq classes d’ennemis, un mode survie, la coopération et une arène en ligne, des armes à plasma et des véhicules à piloter. Clavier, écran tactile ou manette.</p>
   <div class="atn">Choisir son personnage</div><div id="pick" class="pks"></div>
   <div id="ld"><p id="lt" style="margin-bottom:8px">Chargement de Nouvelle-Kepler…</p><div id="bar"><i></i></div></div>
   <div class="row" id="go" hidden><button id="play">Déployer l’escouade</button><button id="cont" class="alt" hidden>Reprendre au point de contrôle</button><button class="alt vx" aria-pressed="true"></button></div>
@@ -146,8 +146,9 @@ button.alt{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px #f3ece166
 }
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="js/mobile.js"></script>
+<script>if (!window.claude) window.LINKROOM = (g) => import('./js/linkroom.js').then(m => m.linkRoom(g));</script>
 <script type="module">
-if (!window.claude) window.LINKROOM = (g) => import('./js/linkroom.js').then(m => m.linkRoom(g));
 import('./js/main.js').catch(e=>{document.getElementById('lt').textContent="Le jeu n'a pas pu démarrer : "+e.message});
 </script>
 </body></html>

@@ -29,7 +29,7 @@ export function createPvp(ctx) {
   const total = t => P.rows.filter(r => r.t === t).reduce((a, r) => a + r.k, 0);
   P.result = () => { const r = P.score(); if (P.mode === 'tdm') { const a = total(P.team(me())), b = total(1 - P.team(me())); return { win: a > b, t: a === b ? 'Égalité' : a > b ? 'Votre équipe gagne' : 'L’équipe adverse gagne', p: `${a} à ${b}`, r }; } const tie = r[1] && r[1].k === r[0].k && r[1].d === r[0].d; return { win: !!r[0].me && !tie, t: tie ? 'Égalité' : r[0].me ? 'Victoire' : `${r[0].n} gagne`, p: `Premier à ${GOAL} éliminations, ou le meilleur après huit minutes.`, r }; };
   // teinte des adversaires et des équipiers, pour les distinguer au premier regard
-  const tints = {}; function tint(s, k) { if (s.tk === k) return; s.tk = k; s.r.traverse(n => { if (!n.isMesh || !n.visible) return; n.m0 ||= n.material; if (!k) { n.material = n.m0; return; } if (!tints[k]) { tints[k] = n.m0.clone(); tints[k].color.set(k === 'foe' ? 0xff9a80 : 0x9fe4ff); tints[k].emissive.set(k === 'foe' ? 0x3a0a04 : 0x04222e); } n.material = tints[k]; }); }
+  const tints = {}; function tint(s, k) { if (s.tk === k) return; s.tk = k; s.r.traverse(n => { if (!n.isMesh || !n.visible) return; n.m0 ||= n.material; const ar = Array.isArray(n.m0), kk = k + (ar ? s.troupe : ''); if (!k) { n.material = n.m0; return; } if (!tints[kk]) { const f = m => { m = m.clone(); m.color.set(k === 'foe' ? 0xff9a80 : 0x9fe4ff); m.emissive.set(k === 'foe' ? 0x3a0a04 : 0x04222e); return m; }; tints[kk] = ar ? n.m0.map(f) : f(n.m0); } n.material = tints[kk]; }); }
   const $out = document.createElement('div'); $out.id = 'vsout'; $out.hidden = true; $out.innerHTML = '<b></b><span></span>'; document.body.append($out);
   let uiT = 0; const last = {};
   P.tick = (dt) => {

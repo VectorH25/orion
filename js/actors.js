@@ -5,6 +5,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { SOLDIER } from './soldier-data.js';
 import { buildBodies, outfits } from './body.js';
 import { PROF } from './photo-data.js';
+import { chargeTroupes, habille } from './troupes.js';
 import { WEAPONS, gun } from './weapons.js';
 import { plasmaGun } from './plasma.js';
 import { rbox, merge, M4, clear, ray, path, free, canvasTex } from './world.js';
@@ -14,7 +15,8 @@ const ball = (r, sx, sy, sz, x, y, z) => { const g = new THREE.SphereGeometry(r,
 
 // ---------- soldats Mixamo : maillage, squelette et mouvements capturés ----------
 let kit = null;
-export async function loadSoldiers() {
+export async function loadSoldiers() { let low = false; try { low = localStorage.getItem('orion-q') === '0'; } catch (e) { }
+  await chargeTroupes(['colon'], low).catch(e => console.warn('troupes', e));
   const tl = new THREE.TextureLoader(), tex = (u, c) => new Promise((ok, no) => tl.load(u, t => { t.flipY = false; if (c) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.wrapS = t.wrapT = THREE.RepeatWrapping; ok(t); }, undefined, no));
   const raw = atob(SOLDIER.glb), buf = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) buf[i] = raw.charCodeAt(i);
   const [g, foe, foe2, ally, nrm, rm] = await Promise.all([new Promise((ok, no) => new GLTFLoader().parse(buf.buffer, '', ok, no)), tex(SOLDIER.foe, 1), tex(SOLDIER.foe2, 1), tex(SOLDIER.ally, 1), tex(SOLDIER.nrm), tex(SOLDIER.rm)]);
@@ -39,7 +41,7 @@ export class Soldier {
     this.scene = scene; this.team = team; this.name = name; this.o = new THREE.Group(); this.o.rotation.order = 'YXZ'; const r = this.r = clone(kit.root); r.rotation.y = Math.PI; this.o.add(r); const B = this.B = {}, mats = team === 'foe' ? kit[R() < .45 ? 'foe2' : 'foe'] : kit[team] || kit.ally;
     const civ = team === 'civ', cv = 'civ' + (R() * Object.keys(PROF).filter(k => k.startsWith('civ')).length | 0), want = civ ? 'body_' + cv : team === 'foe' ? 'body_foe' : 'body_ally', ph = kit.fit.photo[civ ? cv : mats === kit.foe2 ? 'foe2' : team === 'foe' ? 'foe' : 'ally']; r.traverse(n => { if (n.isBone) B[n.name.replace(/^mixamorig:?/, '')] = n; if (n.isMesh) { n.visible = n.name === want; n.material = n.name === 'body_civ' ? kit.fit.civ[R() * kit.fit.civ.length | 0] : n.name.startsWith('body_') ? ph : mats[n.name.includes('visor') ? 1 : 0]; n.castShadow = n.receiveShadow = true; n.frustumCulled = false; } });
     this.gun = new THREE.Mesh(kit.gun, kit.gmat); this.gun.castShadow = true; this.gun.rotation.order = 'YXZ'; this.o.add(this.gun);
-    this.mix = new THREE.AnimationMixer(r); this.act = {}; for (const n of ['Idle', 'Walk', 'Run']) { const a = this.act[n] = this.mix.clipAction(kit.clips[n]); a.play(); a.time = R() * a.getClip().duration; a.setEffectiveWeight(n === 'Idle' ? 1 : 0); } scene.add(this.o);
+    this.mix = new THREE.AnimationMixer(r); this.act = {}; for (const n of ['Idle', 'Walk', 'Run']) { const a = this.act[n] = this.mix.clipAction(kit.clips[n]); a.play(); a.time = R() * a.getClip().duration; a.setEffectiveWeight(n === 'Idle' ? 1 : 0); } { const n = { ally: 'colon', foe: '' }[team]; if (n) habille(this, n); } scene.add(this.o);
     this.p = { x, y: 0, z }; this.yaw = 0; this.face = 0; this.hp = this.max = 100; this.crouch = 0; this.wantC = 0; this.v = 0; this.sv = 0; this.st = 'go'; this.tm = 0; this.path = null; this.pi = 0; this.cd = rr(.6, 1.4); this.b = 0; this.see = 0; this.dead = 0; this.pitch = 0; this.fall = 0; this.think = R() * .3; this.kick = 0; this.sup = 0; this.up = 0; this.far = 0; this.seed = R() * 2 - 1;
   }
   muzzle(out) { return out.set(0, .01, .9).applyMatrix4(this.gun.matrixWorld); }
