@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>ORION : Ligne de Front</title>
+<meta name="claude:search" content="ORION : Ligne de Front, jeu de tir futuriste à la première personne (FPS) en 3D jouable dans le navigateur, armes à énergie et lasers. En 2291, l'escouade Orion (Kade, Juno, Sol) défend la colonie de Nouvelle-Kepler contre les Khar, traverse un désert de cristaux en véhicule, éteint le cœur d'un temple extraterrestre et reprend la station orbitale Égide au Prélat khar. Douze missions, coéquipiers autonomes, véhicules, armurerie, manette et mobile.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#f3ece1;--dim:#b9ada0;--red:#ff4433;--coal:#14110f;--ally:#8fd0dc}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--coal);color:var(--ink);font:500 16px/1.5 Barlow,Arial,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+h1,h2,.k,button{font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+[hidden]{display:none!important}
+button{font-weight:700;font-size:22px;color:#1a0a07;background:var(--red);border:0;min-height:52px;padding:8px 28px;cursor:pointer;border-radius:2px}
+button:hover{background:#ff6a58}button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+button.alt{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px #f3ece166;font-size:18px;min-height:44px;padding:6px 18px}button.alt:hover{box-shadow:inset 0 0 0 2px var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 18px;max-width:560px}.pk{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:0 0 8px;background:#f3ece10f;border:0;min-height:0;font:500 13px/1.2 Barlow,Arial;gap:2px;overflow:hidden;text-transform:none;letter-spacing:0;color:var(--ink)}.pk img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;margin-bottom:6px;opacity:.7}.pk b,.pk span,.pk em{padding:0 8px}.pk b{font:700 15px/1.1 "Barlow Condensed",Arial}.pk span{color:var(--red);font-weight:600}.pk em{font-style:normal;color:var(--dim);font-size:12px}.pk[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--red);background:#ff44331a}.pk[aria-pressed=true] img{opacity:1}
+#sv{background:#f3ece114;color:var(--ink);border:1px solid #f3ece155;font:600 16px Barlow,Arial;padding:8px 10px;min-height:44px}#sv option{color:#14110f}.dd button.on{background:var(--ink);color:#14110f}
+</style></head><body>
+<canvas id="c" aria-label="Vue du jeu"></canvas>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 3px #000c;padding:20px}
+#hud::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 52%,#0b0806a6 100%)}
+#hud>*{position:absolute}
+#tl{left:20px;top:20px;display:flex;gap:16px;align-items:flex-start;max-width:calc(100% - 200px)}
+#map{width:172px;height:172px;border-radius:50%;box-shadow:0 0 0 2px #f3ece155,0 4px 18px #0009;flex:none}
+#mis{padding-top:6px;max-width:330px}#mis b{display:block;font:700 25px/1.08 "Barlow Condensed",Arial;margin:1px 0 5px}#mis span{color:var(--dim);font-size:15px}#mis p{margin:0;font-size:16px;line-height:1.35}
+#tr{right:22px;top:16px;text-align:right}#tr b{font:800 44px/1 "Barlow Condensed",Arial;font-variant-numeric:tabular-nums;display:block}#tr span{color:var(--dim);font-size:15px}#pop{color:#ffd9b0;font:700 20px/1.2 "Barlow Condensed",Arial;min-height:24px}
+#br{right:22px;bottom:18px;text-align:right}#ammo{font:800 74px/.85 "Barlow Condensed",Arial;font-variant-numeric:tabular-nums}#ammo.low{color:var(--red)}#res{font:600 32px/1 "Barlow Condensed",Arial;color:var(--dim);margin-left:8px;font-variant-numeric:tabular-nums}#br p{margin:6px 0 0;color:var(--dim);font-size:15px}#sls span{margin-left:14px;opacity:.7;white-space:pre}#sls .on{color:var(--ink);opacity:1;font-weight:600;border-bottom:2px solid var(--red)}
+#scope{inset:0;background:radial-gradient(circle at center,transparent 0 39vmin,#000 40.5vmin)}#scope::before,#scope::after{content:"";position:absolute;background:#0a0a0a}#scope::before{left:calc(50% - 40vmin);width:80vmin;top:calc(50% - .75px);height:1.5px}#scope::after{top:calc(50% - 40vmin);height:80vmin;left:calc(50% - .75px);width:1.5px}
+#bl{left:20px;bottom:20px;width:250px;display:grid;gap:7px}
+.m{display:grid;grid-template-columns:76px 1fr 34px;gap:9px;align-items:center;font:600 19px/1 "Barlow Condensed",Arial}.m i{height:7px;background:#0009;display:block;overflow:hidden}.m i u{display:block;height:100%;background:var(--ally);transition:width .2s}.m:first-child{font-size:25px;font-weight:700}.m:first-child i{height:13px}.m:first-child i u{background:var(--ink)}.m.bad i u{background:var(--red)}.m em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;font-size:17px}
+#rad{left:50%;bottom:150px;transform:translateX(-50%);width:min(620px,calc(100% - 40px));text-align:center;font-size:19px;line-height:1.35;opacity:0;transition:opacity .25s}#rad.on{opacity:1}#rad b{font:700 21px/1 "Barlow Condensed",Arial;color:var(--ally);margin-right:9px}#rad span{background:#0e0b09b8;box-decoration-break:clone;-webkit-box-decoration-break:clone;padding:4px 12px}
+#x{left:50%;top:50%;width:0;height:0}#x i{position:absolute;background:#fff;box-shadow:0 0 2px #000}#x i:nth-child(1),#x i:nth-child(2){width:9px;height:2px;top:-1px}#x i:nth-child(3),#x i:nth-child(4){width:2px;height:9px;left:-1px}
+#hm{left:50%;top:50%;width:30px;height:30px;margin:-15px;opacity:0}#hm.on{animation:hm .2s}#hm::before,#hm::after{content:"";position:absolute;inset:0;background:linear-gradient(45deg,transparent 48%,var(--h,#fff) 48% 52%,transparent 52%);-webkit-mask:radial-gradient(circle,transparent 34%,#000 36%);mask:radial-gradient(circle,transparent 34%,#000 36%)}#hm::after{transform:rotate(90deg)}@keyframes hm{0%{opacity:1;transform:scale(1.25)}100%{opacity:0;transform:scale(.9)}}
+#dmg{inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 40%,#a5120ccc 115%)}
+#dir{left:50%;top:50%;width:0;height:0}#dir i{position:absolute;width:120px;height:26px;margin:-150px 0 0 -60px;transform-origin:60px 150px;border-top:7px solid var(--red);border-radius:50%/100% 100% 0 0;-webkit-mask:linear-gradient(90deg,transparent,#000 30% 70%,transparent);mask:linear-gradient(90deg,transparent,#000 30% 70%,transparent)}
+#use{left:50%;top:60%;transform:translateX(-50%);font-size:18px;text-align:center;white-space:nowrap}#use b{display:inline-block;background:var(--ink);color:#1a1512;padding:0 9px;margin-right:8px;text-shadow:none;border-radius:3px}#use i{display:block;height:5px;background:#0009;margin-top:8px}#use i u{display:block;height:100%;background:var(--ink);width:0}
+.w{left:0;top:0;text-align:center;font:600 16px/1.1 "Barlow Condensed",Arial;white-space:nowrap;will-change:transform}.w.obj::before{content:"";display:block;width:13px;height:13px;margin:0 auto 5px;background:var(--red);transform:rotate(45deg);box-shadow:0 0 0 2px #fff}.w.al{color:var(--ally);font-size:15px}
+#ban{left:0;right:0;top:27%;text-align:center;opacity:0;transition:opacity .4s}#ban.on{opacity:1}#ban b{display:block;font:800 clamp(34px,6vw,62px)/1 "Barlow Condensed",Arial}#ban span{font-size:19px}
+#touch{display:none}.tch #touch{display:block;inset:0;pointer-events:none}#touch button{position:absolute;pointer-events:auto;background:#14110f88;color:var(--ink);box-shadow:inset 0 0 0 2px #f3ece177;border-radius:50%;width:62px;height:62px;min-height:0;padding:0;font-size:16px}#touch #tF{width:84px;height:84px;right:24px;bottom:118px;background:#ff443399}#tA{right:124px;bottom:104px}#tR{right:120px;bottom:180px}#tE{right:34px;bottom:216px}#touch #tG{right:190px;bottom:30px}#touch #tV{right:110px;bottom:24px}#touch #tC{right:206px;bottom:112px}#touch #tC.on{background:#f3ece155;color:#14110f}#touch #tJ{right:34px;bottom:296px}#touch #tW{right:auto;left:50%;top:10px;margin-left:8px;width:60px;height:48px;border-radius:24px}#touch #tP{right:auto;left:50%;top:10px;margin-left:-50px;width:48px;height:48px}.tch #ban{top:44%}.tch .kb,body:not(.tch) .to{display:none}.gp{display:none}.pad .gp{display:grid}.pad .kb,.pad .to{display:none}.pad .scr button:focus{outline:3px solid var(--ink);outline-offset:3px}
+#joy{position:absolute;width:110px;height:110px;border-radius:50%;box-shadow:inset 0 0 0 2px #f3ece155}#joy i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#f3ece188}
+@media(max-width:820px),(max-height:520px){#map{width:108px;height:108px}#mis{max-width:200px}#mis b{font-size:19px}#mis p{font-size:14px}#mis span{font-size:13px}#tr b{font-size:30px}#tl{max-width:calc(100% - 110px);gap:10px;left:12px;top:12px}#tr{right:14px;top:10px}#ammo{font-size:48px}#res{font-size:22px}#br{right:14px;bottom:10px}#br p{display:none}#bl{width:150px;left:12px;bottom:12px;gap:4px}.m{grid-template-columns:46px 1fr 26px;font-size:15px;gap:6px}.m:first-child{font-size:18px}.m em{font-size:14px}#rad{font-size:15px;bottom:118px}#rad{line-height:1.3}.m:first-child{font-size:16px}.tch #rad{bottom:auto;top:128px}}
+</style>
+<style>
+@media(max-width:820px),(max-height:520px){
+#hud{padding:8px}#tl{left:max(8px,env(safe-area-inset-left));top:8px;gap:8px}#map{width:76px;height:76px}
+#mis{padding-top:2px;max-width:min(190px,40vw)}#mis #mk{display:none}#mis b{font-size:13px;line-height:1.1;margin:0 0 2px}#mis p{font-size:11px;line-height:1.25;color:var(--dim)}
+#ban{top:12%!important}#ban b{font-size:19px}#ban span{font-size:12px}
+#rad{font-size:12px;line-height:1.35}#rad b{font-size:12px;margin-right:5px}#rad span{padding:1px 6px;background:#0e0b0994}
+.w{font-size:11px}.w.al{font-size:10px}.w.obj::before{width:9px;height:9px;margin-bottom:3px}
+#tr span{display:none}#tr b{font-size:18px}#pop{font-size:12px;min-height:0}#use{font-size:13px}#vsout b{font-size:24px!important}#vsout span{font-size:14px!important}
+#ammo{font-size:30px}#res{font-size:15px;margin-left:4px}.m,.m:first-child,#bl .m:first-child span{font-size:11px!important}.m{grid-template-columns:44px 1fr 20px;gap:5px}.m i{height:4px}.m:first-child i{height:6px}.m em{font-size:10px}#bl{width:120px;gap:3px;left:max(8px,env(safe-area-inset-left));bottom:8px}
+#vs{font-size:11px;line-height:1.35;width:140px;left:max(8px,env(safe-area-inset-left));right:auto;top:90px}#vs .h{font-size:12px}#vs .w,#vs .f{font-size:10px}
+.tch #touch button{font-size:12px;width:52px;height:52px}.tch #touch #tF{width:74px;height:74px}
+.tch.vise #mis,.tch.vise #rad,.tch.vise #vs,.tch.vise #marks,.tch.vise #ban{opacity:.3}
+}
+@media(max-height:520px){ /* téléphone couché : dialogues tout en bas, entre la santé et les boutons */
+.tch #rad,#rad{top:auto;bottom:8px;left:138px;right:300px;width:auto;transform:none;text-align:left}
+#touch #tW{width:52px;height:34px;top:8px}#touch #tP{width:38px;height:34px;top:8px;margin-left:-42px}.tch #tr{right:calc(50% - 150px);top:12px}
+#touch #tF{right:20px;bottom:84px}#touch #tA{right:104px;bottom:72px}#touch #tR{right:104px;bottom:132px}#touch #tE{right:31px;bottom:166px}#touch #tJ{right:31px;bottom:226px}#touch #tG{right:164px;bottom:14px}#touch #tV{right:104px;bottom:12px}#touch #tC{right:164px;bottom:80px}.tch #br{right:20px;bottom:44px;transform:translateY(100%)}
+}
+@media(max-width:560px) and (min-height:521px){ /* téléphone debout : dialogues sous la mini-carte */
+.tch #rad,#rad{top:92px;bottom:auto;width:calc(100% - 24px)}#vs{top:132px}#ban{top:20%!important}
+#touch #tP{left:auto;right:74px;top:36px;width:44px;height:34px;margin:0}#touch #tW{left:auto;right:10px;top:36px;width:58px;height:34px;margin:0}
+#touch #tG{right:150px;bottom:44px}#touch #tV{right:92px;bottom:44px}#touch #tC{right:186px;bottom:104px}#touch #tJ{bottom:270px}#br{bottom:6px}#bl{bottom:6px}
+}
+/* bouton tactile de véhicule : visible seulement à côté d'un véhicule, ou à bord */
+.tch #touch #tV{display:none;left:50%;right:auto;bottom:86px;transform:translateX(-50%);width:auto;min-width:128px;height:50px;padding:0 22px;border-radius:25px;font-size:17px!important;background:#ffb347;color:#1a0f05;box-shadow:0 0 0 3px #ffb34755,0 4px 16px #0008;text-shadow:none}
+.tch.pres #touch #tV,.tch.auto #touch #tV{display:block}.tch.auto #touch #tV{left:auto;right:24px;bottom:auto;top:8px;transform:none;min-width:92px;height:40px;background:#14110fcc;color:var(--ink);box-shadow:inset 0 0 0 2px #ffb347}
+.tch.auto #tA,.tch.auto #tR,.tch.auto #tE,.tch.auto #tC,.tch.auto #tG,.tch.auto #tW,.tch.pres #use,.tch #use #uk{display:none!important}.tch.auto #touch #tJ{right:24px;bottom:204px;width:66px;height:66px}
+@media(max-height:520px){.tch #touch #tV{bottom:44px}.tch.auto #tr{right:136px}}@media(max-width:560px) and (min-height:521px){.tch #touch #tV{bottom:200px;left:38%}.tch.auto #touch #tV{top:122px;right:10px}}
+</style>
+<div id="hud" hidden>
+  <div id="scope" hidden></div><div id="dmg"></div>
+  <div id="marks" style="inset:0;padding:0"></div>
+  <div id="tl"><canvas id="map" width="344" height="344" aria-label="Mini-carte"></canvas><div id="mis"><span id="mk"></span><b id="mt"></b><p id="md"></p></div></div>
+  <div id="tr"><span>Score</span><b id="sc">0</b><div id="pop"></div></div>
+  <div id="bl"></div>
+  <div id="br"><span id="ammo">30</span><span id="res">120</span><p id="gun"></p><p id="sls"><span id="gr"></span><span id="sl0"></span><span id="sl1"></span></p></div>
+  <div id="dir"></div>
+  <div id="x"><i></i><i></i><i></i><i></i></div><div id="hm"></div>
+  <div id="use" hidden><b id="uk">E</b><span id="ut"></span><i><u></u></i></div>
+  <div id="rad" aria-live="polite"><span><b id="rw"></b><span id="rt" style="padding:0;background:none"></span></span></div>
+  <div id="vs" hidden></div>
+  <div id="ban"><b></b><span></span></div>
+  <div id="touch"><div id="joy" hidden><i></i></div><button id="tF">Tir</button><button id="tA">Viser</button><button id="tR">Rech.</button><button id="tE">Agir</button><button id="tP">II</button><button id="tW">Armes</button><button id="tG">Gren.</button><button id="tV">Véh.</button><button id="tC">Accr.</button><button id="tJ">Saut</button></div>
+</div>
+
+<style>
+.scr{position:fixed;inset:0;overflow:auto;background:var(--coal) center/cover;display:flex;touch-action:auto}
+.scr>div{margin:auto 0;padding:32px clamp(20px,5vw,72px);width:min(600px,100%)}
+#menu{background-image:linear-gradient(90deg,#14110ff2 0,#14110fcc 30%,#14110f00 62%),url(img/hero.jpg);background-position:center,58% center}
+#menu h1{font-weight:800;font-size:clamp(64px,9.5vw,128px);line-height:.82;margin:0;letter-spacing:-.01em}#menu h2{font-weight:600;font-size:clamp(28px,3.6vw,46px);line-height:1;margin:10px 0 20px;color:var(--red)}
+.scr p{margin:0 0 20px;max-width:46ch}.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.keys{display:grid;grid-template-columns:max-content 1fr;gap:3px 18px;margin:24px 0 0;font-size:15px;color:var(--dim)}.keys dt{color:var(--ink);font-weight:600}.keys dd{margin:0}
+.ch{margin:14px 0 0;gap:8px}.ch span{color:var(--dim);font-size:15px;margin-right:4px}.qd button.on{background:var(--ink);color:#14110f}.atn{margin:18px 0 8px!important;color:var(--dim);font-size:14px}#atts{display:flex;flex-wrap:wrap;gap:8px}#atts .att{font-size:16px;min-height:40px;padding:4px 12px}#atts .att[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--red);background:#ff443326}.cr{margin:20px 0 0!important;font-size:13px;color:var(--dim)}.cr a{color:inherit}#fly{background:#14110f}#fly h1{font-weight:800;font-size:clamp(56px,10vw,120px);line-height:.9;margin:0 0 14px}#pause{background:#14110fd9}#pause .st{grid-template-columns:repeat(2,auto);gap:20px 54px}#pause .st b{font-size:52px}#end{background-image:linear-gradient(90deg,#14110ff2,#14110f99 60%,#14110f33),url(img/orion_fin.jpg)}#end.lost{background-image:linear-gradient(90deg,#2a0906f2,#2a0906aa 60%,#2a090666),url(img/orion_fin.jpg)}
+#pause h1,#end h1{font-weight:800;font-size:clamp(44px,7vw,84px);line-height:.9;margin:0 0 14px}
+.st{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:14px 34px;margin:0 0 26px}.st div{color:var(--dim);font-size:15px}.st b{display:block;color:var(--ink);font:800 38px/1 "Barlow Condensed",Arial}
+#bar{height:6px;background:#f3ece122;width:260px;max-width:100%}#bar i{display:block;height:100%;width:4%;background:var(--red);transition:width .3s}
+@media(max-width:700px){#menu{background-image:linear-gradient(0deg,#14110ff5 45%,#14110f55),url(img/hero.jpg);background-position:center,30% top}}
+#vs{position:absolute;right:22px;top:96px;width:min(230px,42vw);font-size:15px;line-height:1.5;text-shadow:0 1px 3px #000}#vs div{display:flex;justify-content:space-between;gap:12px;padding:0 8px}#vs span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#vs .h{font-size:17px;border-bottom:1px solid #f3ece155;margin-bottom:4px}#vs .me{background:#f3ece122}#vs .foe b{color:#ff8a70}#vs .ami b{color:#8fd0dc}#vs .w,#vs .f{color:var(--dim);font-size:14px}
+#vsout{position:fixed;left:0;right:0;top:34%;text-align:center;pointer-events:none;color:var(--ink);text-shadow:0 2px 8px #000}#vsout b{display:block;font:800 clamp(34px,6vw,64px)/1 "Barlow Condensed",Arial}#vsout span{font-size:20px}
+#cine{position:fixed;inset:0;z-index:60;background:#000}#cine video{width:100%;height:100%;object-fit:contain}#cine button{position:absolute;right:max(24px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom))}#fly video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#fly::after{content:"";position:absolute;inset:0;background:linear-gradient(#0a081488,#0a0814dd)}#fly>div{position:relative;z-index:2}
+#am,#at{font:600 17px/1 inherit;font-family:inherit;color:var(--ink);background:#1d1916;border:1px solid #f3ece155;padding:9px 12px}#bl .m:first-child span{font-size:18px;white-space:nowrap}#nick{font:inherit;color:inherit;background:#f3ece118;border:1px solid #f3ece144;padding:7px 12px;width:180px}#nick:focus-visible{outline:2px solid var(--red)}
+#mbg{position:fixed;inset:0;margin:0;overflow:hidden}#mbg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#mbg::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,#14110ff2 0,#14110fcc 30%,#14110f00 66%),linear-gradient(0deg,#14110fb3,#14110f00 34%)}
+#mbg img{position:absolute;z-index:2;right:clamp(0px,7vw,150px);bottom:-10vh;height:98vh;width:auto;filter:drop-shadow(0 0 34px #000a)}#menu>div{position:relative;z-index:3}
+@media(max-width:1000px){#mbg img{right:-6vw;opacity:.55}}@media(max-width:700px){#mbg::before{background:linear-gradient(0deg,#14110ff5 45%,#14110fb3)}#mbg img{display:none}}
+</style>
+<section class="scr" id="menu"><figure id="mbg" aria-hidden="true"><video src="img/orion_menu.mp4" muted loop autoplay playsinline preload="auto"></video><img src="img/orion_soldat.webp" alt=""></figure><div>
+  <h1>ORION</h1><h2>Ligne de Front</h2>
+  <p>2291. Les Khar, une espèce venue d’au-delà de la nébuleuse, ont percé le bouclier de Nouvelle-Kepler, la colonie humaine la plus avancée du système. Vous êtes Orion, chef d’escouade. Avec Kade, Juno et Sol, évacuez la colonie, traversez le désert de cristaux, éteignez le cœur d’un temple khar et reprenez la station orbitale Égide au Prélat qui commande l’invasion. Quatre zones, vingt missions, cinq classes d’ennemis, un mode survie, la coopération et une arène en ligne, des armes à plasma et des véhicules à piloter. Clavier, écran tactile ou manette.</p>
+  <div class="atn">Choisir son personnage</div><div id="pick" class="pks"></div>
+  <div id="ld"><p id="lt" style="margin-bottom:8px">Chargement de Nouvelle-Kepler…</p><div id="bar"><i></i></div></div>
+  <div class="row" id="go" hidden><button id="play">Déployer l’escouade</button><button id="cont" class="alt" hidden>Reprendre au point de contrôle</button><button class="alt vx" aria-pressed="true"></button></div>
+  <div class="row ch"><span>Commencer à</span><button class="alt" data-c="6">Désert de cristaux</button><button class="alt" data-c="10">Temple khar</button><button class="alt" data-c="14">Station Égide</button><button class="alt" data-c="18">Contre-offensive</button></div>
+  <div class="row ch"><label for="nick" style="color:var(--dim);font-size:15px">Pseudo en ligne</label><input id="nick" maxlength="16" autocomplete="off" placeholder="Votre pseudo"></div>
+  <div class="row ch"><span>Arène en ligne</span><select id="am" class="alt" aria-label="Carte de l’arène"><option value="colonie">Colonie</option><option value="desert">Désert de cristaux</option><option value="temple">Temple khar</option><option value="station">Station Égide</option></select><select id="at" class="alt" aria-label="Type de partie"><option value="dm">Chacun pour soi</option><option value="tdm">Deux équipes</option></select><button class="alt" id="arena">Ouvrir l’arène</button></div>
+  <div class="row ch" id="coop"><span>Coopération</span><button class="alt" id="host" aria-pressed="false">Créer une partie</button><span id="coopst" style="color:var(--dim);font-size:14px"></span><span id="hosts" class="row" style="gap:8px"></span></div>
+  <div class="row ch dd"><span>Difficulté</span><button class="alt" data-d="0">Recrue</button><button class="alt" data-d="1">Soldat</button><button class="alt" data-d="2">Vétéran</button></div>
+  <div class="row ch"><span>Survie</span><select id="sv" class="alt"><option value="colonie">Nouvelle-Kepler</option><option value="desert">Désert de cristaux</option><option value="temple">Temple khar</option><option value="station">Station Égide</option></select><button class="alt" id="svgo">Lancer la survie</button></div><div class="row ch qd"><span>Qualité</span><button class="alt" data-q="0">Basse</button><button class="alt" data-q="1">Moyenne</button><button class="alt" data-q="2">Élevée</button></div>
+  <dl class="keys to"><dt>Pouce gauche</dt><dd>se déplacer, pousser à fond pour courir</dd><dt>Pouce droit</dt><dd>regarder, puis Tir, Viser, Rech. et Agir</dd></dl><dl class="keys kb"><dt>Z Q S D ou W A S D</dt><dd>se déplacer</dd><dt>Souris</dt><dd>regarder, clic gauche pour tirer, clic droit pour viser</dd><dt>Maj, C, Espace</dt><dd>courir, s'accroupir, sauter</dd><dt>B</dt><dd>ouvrir l'armurerie, dix-huit armes à énergie et leurs modules</dd><dt>1, 2 ou molette</dt><dd>changer d'arme, V pour le coup par coup</dd><dt>G</dt><dd>lancer une grenade à plasma</dd><dt>F</dt><dd>piloter un véhicule ou en descendre</dd><dt>R, E</dt><dd>recharger, activer, libérer un colon ou relever un coéquipier</dd><dt>Trousses rouges</dt><dd>passez dessus pour vous soigner</dd><dt>Caisses vertes</dt><dd>cellules d’énergie lâchées par les ennemis</dd><dt>Abris ouverts</dt><dd>carrés jaunes sur la carte, escalier vers le toit pour tirer de haut</dd><dt>Échap ou P, M</dt><dd>pause, couper le son</dd></dl><dl class="keys gp"><dt>Manette</dt><dd>branchez-la et appuyez sur un bouton</dd><dt>Sticks</dt><dd>se déplacer et regarder, L3 pour courir</dd><dt>RT, LT</dt><dd>tirer, viser (tourelle en véhicule)</dd><dt>A, B, X</dt><dd>sauter, s’accroupir, recharger ou agir</dd><dt>Y, croix gauche/droite</dt><dd>changer d’arme</dd><dt>RB, LB</dt><dd>grenade, coup par coup</dd><dt>Croix haut</dt><dd>monter dans un véhicule ou en descendre</dd><dt>Start, Select</dt><dd>pause, armurerie</dd></dl>
+  <p class="cr">Animations : Mixamo (Adobe). Personnages et univers : images de référence générées pour ce jeu.</p>
+</div></section>
+<section class="scr" id="fly" hidden><div><h1 id="fh"></h1><p id="fp"></p></div></section>
+<section class="scr" id="pause" hidden><div><h1>Pause</h1><p id="ph"></p><div class="st" id="ps"></div><div class="row"><button id="res2">Reprendre la mission</button><button class="alt" id="pa">Armurerie</button><button class="alt vx" aria-pressed="true"></button><button class="alt" id="quit">Recommencer</button></div><div class="row ch qd"><span>Qualité</span><button class="alt" data-q="0">Basse</button><button class="alt" data-q="1">Moyenne</button><button class="alt" data-q="2">Élevée</button></div></div></section>
+<style>
+#arm{background:#14110ff8;display:block}#arm>div{width:min(1240px,100%);margin:0 auto;padding:22px clamp(14px,3vw,36px) 30px}
+#arm header{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;margin-bottom:16px}#arm h1{font-weight:800;font-size:clamp(38px,5vw,58px);line-height:.9;margin:0 auto 0 0}#arm header button{font-size:18px;min-height:44px;padding:6px 16px}#arm header .alt[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--red);background:#ff443326}
+#rack{display:grid;grid-template-columns:minmax(0,1fr) 264px;gap:22px;align-items:start}#cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.card{background:#2b2420;color:var(--ink);text-align:left;padding:0 12px 10px;display:grid;font-size:16px;line-height:1.15;min-height:0;align-content:start}.card:hover{background:#362d27}.card canvas{width:calc(100% + 24px);margin:0 -12px 2px;display:block;border-bottom:2px solid #14110f}#cards .card{padding-top:0;border-radius:2px;overflow:hidden}.card b{font:700 23px/1.05 "Barlow Condensed",Arial}.card span{font:500 14px/1.25 Barlow,Arial;color:var(--dim);min-height:2.5em}.card em{font:600 14px/1.3 Barlow,Arial;font-variant-numeric:tabular-nums}.card.on{box-shadow:inset 0 0 0 3px var(--red)}
+#det{position:sticky;top:22px}#det h2{font-weight:800;font-size:40px;line-height:1;margin:0 0 8px}#det p{font-size:16px;line-height:1.4;margin:0 0 16px}#db div{display:grid;grid-template-columns:78px 1fr;gap:10px;align-items:center;font-size:15px;margin-bottom:9px}#db i{height:9px;background:#f3ece11f}#db u{display:block;height:100%;background:var(--ink)}#da{color:var(--dim)}
+@media(max-width:980px){#rack{grid-template-columns:minmax(0,1fr)}#cards{grid-template-columns:repeat(3,minmax(0,1fr))}#det{order:-1;position:static;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 24px}#db{grid-column:2;grid-row:1/4}#det p{margin-bottom:6px}#db div{margin-bottom:3px}}
+@media(max-width:560px){#cards{grid-template-columns:repeat(2,minmax(0,1fr))}#det{display:block}}
+</style>
+<section class="scr" id="arm" hidden><div><header><h1>Armurerie</h1><button class="alt" id="as0"></button><button class="alt" id="as1"></button><button id="ax">Retour au combat</button></header><div id="rack"><div id="cards"></div><aside id="det"><h2 id="dn"></h2><p id="dk"></p><div id="db"></div><p id="da"></p><p id="atn" class="atn"></p><div id="atts"></div></aside></div></div></section>
+<section class="scr" id="end" hidden><div><h1 id="et"></h1><p id="ep"></p><div class="st" id="es"></div><div class="row"><button id="again"></button><button class="alt" id="full">Rejouer depuis le début</button></div></div></section>
+<script>
+{ // fond de menu animé : en pause dès que le menu est fermé, ou si l'on préfère moins d'animations
+  const m=document.getElementById('menu'),v=m.querySelector('video'),calme=matchMedia('(prefers-reduced-motion:reduce)');
+  const maj=()=>{if(m.hidden||calme.matches)v.pause();else v.play().catch(()=>{})};
+  new MutationObserver(maj).observe(m,{attributes:true,attributeFilter:['hidden']});calme.addEventListener('change',maj);maj();
+}
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+if (!window.claude) window.LINKROOM = (g) => import('./js/linkroom.js').then(m => m.linkRoom(g));
+import('./js/main.js').catch(e=>{document.getElementById('lt').textContent="Le jeu n'a pas pu démarrer : "+e.message});
+</script>
+</body></html>
