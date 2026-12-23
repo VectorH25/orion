@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ultra Foot 26 · 11 contre 11</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--acc:#ff5a36;--ink:#eef2f6;--mute:#9fb0c2;--panel:rgba(9,13,19,.9)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#070b10;color:var(--ink);font:15px/1.5 Barlow,system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+:focus-visible,.padf{outline:3px solid var(--acc);outline-offset:2px}
+#padInfo{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:10px;font:600 14px system-ui,sans-serif;z-index:50;box-shadow:0 6px 24px rgba(0,0,0,.4);max-width:92vw}
+[hidden]{display:none!important}
+#app{position:fixed;inset:0;touch-action:none;user-select:none;-webkit-user-select:none}
+#app .gl{position:absolute;inset:0;display:block;width:100%;height:100%}
+#fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .25s}
+#fade.on{opacity:1}
+.hud{position:absolute;top:12px;left:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:stretch;pointer-events:none}
+.sb{display:flex;font:700 19px/1 "Barlow Condensed",sans-serif;background:var(--panel);border-radius:8px;overflow:hidden;box-shadow:0 2px 12px #000a}
+.sb span{display:flex;align-items:center;gap:6px;padding:8px 10px;letter-spacing:.04em}
+.sb i{width:5px;align-self:stretch;border-radius:2px}
+.sb u{display:inline-block;width:7px;height:11px;background:#e11d48;border-radius:1px;margin-left:2px;text-decoration:none}
+.sb b{background:#eef2f6;color:#0b0f14;padding:8px 10px;min-width:30px;text-align:center}
+.sb b+b{border-left:1px solid #c8d0da}
+.sb em{font-style:normal;background:var(--acc);color:#fff;padding:8px 11px;min-width:54px;text-align:center}
+.sb s{text-decoration:none;background:#0f9d58;color:#fff;padding:8px 8px}
+.hb{pointer-events:auto;background:var(--panel);border-radius:8px;padding:0 12px;min-height:35px;font-weight:600;font-size:14px}
+.hb:hover{background:#1b2430}
+#radar{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:min(300px,44vw);border-radius:8px;box-shadow:0 2px 12px #000a;pointer-events:none}
+#pinfo{position:absolute;left:12px;bottom:12px;background:var(--panel);border-radius:8px;padding:8px 12px;min-width:170px;pointer-events:none}
+#pinfo b{font:700 18px/1.1 "Barlow Condensed",sans-serif;display:block}
+#pinfo small{color:var(--mute);font-size:13px}
+#pinfo .bar{height:6px;border-radius:3px;background:#273241;margin-top:6px;overflow:hidden}
+#pinfo .bar i{display:block;height:100%;background:#3ee07a;width:100%}
+#hint{position:absolute;right:12px;bottom:12px;font-size:13px;color:#c9d3de;background:var(--panel);padding:8px 11px;border-radius:8px;max-width:330px;pointer-events:none}
+#hint b{color:#fff}
+#feed{position:absolute;right:12px;top:12px;display:grid;gap:6px;justify-items:end;pointer-events:none}
+#feed div{background:var(--panel);border-radius:8px;padding:6px 10px;font-size:14px;display:flex;gap:8px;align-items:center;animation:fin .3s}
+#feed i{width:10px;height:14px;border-radius:2px;display:inline-block}
+@keyframes fin{from{opacity:0;transform:translateX(20px)}}
+#msg{position:absolute;left:0;right:0;top:24%;text-align:center;font:800 clamp(34px,8vw,84px)/1 "Barlow Condensed",sans-serif;color:#fff;text-shadow:0 4px 0 #0008,0 0 34px #000a;pointer-events:none;opacity:0;transform:scale(.9);transition:opacity .2s,transform .25s}
+#msg.on{opacity:1;transform:none}
+#msg small{display:block;font-size:.34em;font-weight:600;margin-top:8px;color:#ffd7cc}
+#say{position:absolute;left:50%;bottom:clamp(140px,22vh,190px);transform:translateX(-50%);font:700 italic 20px/1.2 "Barlow Condensed",sans-serif;background:rgba(9,13,19,.78);padding:6px 14px;border-radius:6px;pointer-events:none;opacity:0;transition:opacity .3s;white-space:nowrap}
+#say.cons{color:#cfe3ff;font-style:italic}
+#say.on{opacity:1}
+#badge{position:absolute;left:50%;top:14px;transform:translateX(-50%);font:800 22px/1 "Barlow Condensed",sans-serif;letter-spacing:.12em;background:var(--acc);padding:7px 14px;border-radius:6px;pointer-events:none}
+#shot{position:absolute;left:50%;top:15%;transform:translateX(-50%);font:700 20px/1 "Barlow Condensed",sans-serif;letter-spacing:.05em;padding:6px 12px;border-radius:6px;background:var(--panel);pointer-events:none}
+.ov{position:absolute;inset:0;background:rgba(6,9,13,.72);backdrop-filter:blur(3px);display:grid;place-items:center;overflow:auto;padding:16px}
+.card{width:min(720px,100%);text-align:center;background:rgba(12,17,24,.82);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:22px;box-shadow:0 20px 60px #000c}
+.ov.img{background-size:cover!important;background-position:center!important}
+@media (min-width:1100px){#menu.img{place-items:center start;padding-left:3.5vw}#menu.img>.card{width:min(940px,62vw)}}
+.troph{display:block;margin:-6px auto 4px;height:150px;filter:drop-shadow(0 8px 24px #0009)}
+.troph.big{height:230px}
+.card.wide{width:min(960px,100%)}
+.slots{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;margin:12px 0}
+.slot{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:#1a222d;border:2px solid transparent;text-align:left;min-height:64px}
+.slot[aria-pressed=true]{border-color:var(--acc);background:#232f3e}
+.slot small{display:block;color:var(--mute);font-size:12px}
+.slot b{font:800 22px/1.05 "Barlow Condensed",sans-serif;display:block}
+.kit{width:34px;height:40px;border-radius:7px 7px 5px 5px;flex:none;border:3px solid;box-shadow:inset 0 -9px 0 var(--sh,#fff)}
+.tabs{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:4px 0 8px}
+.tabs button{padding:7px 14px;border-radius:999px;background:#1a222d;font-weight:600;min-height:36px}
+.tabs button[aria-pressed=true]{background:var(--acc);color:#fff}
+.chips{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin-bottom:8px}
+.chips button{padding:4px 10px;border-radius:999px;border:1px solid #33425a;font-size:13px;min-height:30px;color:#c9d3de}
+.chips button[aria-pressed=true]{border-color:var(--acc);color:#fff}
+#q{width:min(320px,100%);font:inherit;font-size:16px;padding:8px 12px;border-radius:8px;border:1px solid #33425a;background:#0f151d;color:var(--ink);margin-bottom:8px}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:5px;max-height:min(38vh,320px);overflow:auto;padding:2px;margin-bottom:10px}
+.tgrid .tb i{width:18px;height:20px;border-radius:4px 4px 3px 3px}
+.erow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+.erow label,.eplayers label{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mute)}
+.card input[type=text],.card input[type=number]{font:inherit;font-size:16px;padding:6px 9px;border-radius:7px;border:1px solid #33425a;background:#0f151d;color:var(--ink)}
+.ewrap{display:grid;grid-template-columns:1fr 250px;gap:12px;align-items:start}
+@media (max-width:760px){.ewrap{grid-template-columns:1fr}}
+.elook{background:#121922;border-radius:10px;padding:8px;text-align:left;font-size:13px;color:var(--mute)}
+#ePv{width:100%;height:auto;border-radius:8px;background:radial-gradient(circle at 50% 30%,#2b3a4f,#0d131b)}
+#eCtl .lk{margin:6px 0}#eCtl .lk b{display:block;color:#e5e7eb;font-weight:600;margin-bottom:3px}
+#eCtl .sw{display:flex;flex-wrap:wrap;gap:4px}#eCtl .sw button{width:22px;height:22px;border-radius:50%;border:2px solid #0000;padding:0;cursor:pointer}
+#eCtl .sw button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px #0008}
+#eCtl select,#eCtl input[type=range]{width:100%}#eCtl .rnd{margin-top:6px;width:100%;padding:6px;border-radius:8px;border:0;background:#243042;color:#fff;cursor:pointer}
+.eplayers label.sel{outline:2px solid var(--acc);border-radius:6px}.eplayers label{cursor:pointer;padding:2px}
+.eplayers{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px;max-height:44vh;overflow:auto;margin:8px 0 12px;text-align:left}
+.eplayers input[type=number]{width:62px}.eplayers input[type=text]{flex:1;min-width:0}
+.eplayers em{font-style:normal;width:3em;color:var(--mute);font-size:12px}
+#cupT{font-size:clamp(22px,3vw,36px)}
+.comp{max-height:58vh;overflow:auto;text-align:left;margin:10px 0}
+.comp .next{background:#1d2a3a;border-left:4px solid var(--acc);border-radius:8px;padding:9px 12px;margin-bottom:10px;font-size:15px}
+.comp .mute{color:var(--mute)}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin:8px 0}.cgrid.one{grid-template-columns:1fr}
+.ctab{background:#141b24;border-radius:8px;padding:8px 10px;margin-bottom:8px}.ctab h3{font:700 16px "Barlow Condensed",sans-serif;color:var(--mute);margin:0 0 4px}
+.ctab table{width:100%;border-collapse:collapse;font-size:13px}.ctab th{color:var(--mute);font-weight:600;text-align:left;padding:2px 4px}.ctab td{padding:3px 4px;border-top:1px solid #222c38}
+.ctab tr.u td{color:var(--acc);font-weight:700}.ctab td.q{box-shadow:inset 3px 0 #22c55e}.ctab .m{font-size:13px;padding:3px 0}.ctab .u{color:var(--acc);font-weight:700}
+.bracket{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;text-align:left;margin:12px 0}
+.bracket h3{font:700 16px "Barlow Condensed",sans-serif;color:var(--mute);margin:0 0 6px}
+.bracket div.m{background:#1a222d;border-radius:8px;padding:6px 9px;margin-bottom:6px;font-size:14px}
+.bracket .w{font-weight:700;color:#fff}.bracket .l{color:var(--mute)}.bracket .u{color:var(--acc)}
+.subs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;text-align:left;margin:10px 0}
+.subs h3{font:700 16px "Barlow Condensed",sans-serif;color:var(--mute);margin:0 0 6px}
+.subs button{display:flex;width:100%;gap:8px;align-items:center;padding:6px 9px;border-radius:8px;background:#1a222d;margin-bottom:4px;font-size:14px;border:1px solid transparent;min-height:36px}
+.subs button[aria-pressed=true]{border-color:var(--acc)}
+.subs button:disabled{opacity:.4;cursor:default}
+.subs i{font-style:normal;margin-left:auto;font-size:12px;color:var(--mute)}
+
+.card h1,.card h2{font:800 clamp(30px,6vw,48px)/1.05 "Barlow Condensed",sans-serif;margin:0}
+.card h1 span{color:var(--acc)}
+.card p{margin:6px 0 10px;color:var(--mute)}
+.pick{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:start;margin:10px 0}
+.pick h3{font:700 16px/1 "Barlow Condensed",sans-serif;color:var(--mute);margin:0 0 6px;text-align:left}
+.vs{font:800 22px/1 "Barlow Condensed",sans-serif;color:var(--acc);padding-top:32px}
+.teams{display:grid;gap:4px}
+.tb{display:flex;align-items:center;gap:8px;padding:5px 8px;min-height:34px;border-radius:8px;background:#1a222d;text-align:left;font-size:14px;border:1px solid transparent}
+.tb i{width:16px;height:16px;border-radius:50%;border:3px solid;flex:none}
+.tb span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tb b{font:700 15px/1 "Barlow Condensed",sans-serif;color:var(--mute)}
+.tb[aria-pressed=true]{background:#26323f;border-color:var(--acc)}
+.opts{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:center;align-items:center;margin:6px 0 14px;font-size:14px;color:var(--mute)}
+.seg{display:inline-flex;flex-wrap:wrap;background:#1a222d;border-radius:8px;padding:3px;gap:2px;margin-left:6px}
+.seg button{padding:5px 9px;border-radius:6px;font-size:14px;min-height:32px;color:#c9d3de}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+.big{background:var(--acc);color:#fff;font:800 22px/1 "Barlow Condensed",sans-serif;letter-spacing:.03em;padding:14px 32px;border-radius:10px;box-shadow:0 6px 0 #a8321b;margin:6px 4px}
+.big:active{transform:translateY(3px);box-shadow:0 3px 0 #a8321b}
+.alt{background:#26323f;box-shadow:0 6px 0 #0d1218}
+.keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 12px;text-align:left;font-size:14px;margin:12px auto 0;max-width:600px;color:#d5dde6}
+kbd{font:600 12px/1 Barlow,sans-serif;background:#1d2633;border:1px solid #33425a;border-bottom-width:3px;border-radius:5px;padding:3px 6px;white-space:nowrap}
+.score{font:800 clamp(40px,8vw,70px)/1 "Barlow Condensed",sans-serif;margin:10px 0 4px}
+.scorers{color:var(--mute);font-size:14px;margin-bottom:10px}
+.stats{width:100%;max-width:480px;margin:8px auto 10px;border-collapse:collapse;font-size:15px}
+.stats td{padding:4px 6px;border-bottom:1px solid #222c38}
+.stats td:first-child{text-align:left;font-weight:700;width:3.5em}
+.stats td:last-child{text-align:right;font-weight:700;width:3.5em}
+.stats td:nth-child(2){color:var(--mute);text-align:center}
+#load{position:absolute;inset:0;display:grid;place-items:center;font:700 22px "Barlow Condensed",sans-serif;color:var(--mute)}
+.touch{position:absolute;inset:auto 0 0 0;height:200px;pointer-events:none}
+.stick{position:absolute;left:18px;bottom:26px;width:128px;height:128px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.18);pointer-events:auto;touch-action:none}
+.knob{position:absolute;left:39px;top:39px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.35)}
+.pad{position:absolute;right:12px;bottom:18px;display:grid;grid-template-columns:repeat(4,54px);gap:8px;pointer-events:auto}
+.pad button{height:54px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.22);font:700 13px/1 "Barlow Condensed",sans-serif;touch-action:none}
+.pad button[data-k=sh]{background:rgba(255,90,54,.55)}
+.pad button.on{background:rgba(255,255,255,.4)}
+@media(pointer:coarse){#pinfo{display:none}#radar{bottom:auto;top:60px}#hint{bottom:auto;top:118px;right:8px;max-width:220px;font-size:12px}}
+@media(max-height:820px){.keys{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+@media(pointer:coarse) and (max-height:520px){#say{bottom:auto!important;top:50px!important;font-size:15px!important}#msg{top:27%!important;font-size:52px!important}.stats{font-size:12px;margin:4px auto}.stats td{padding:1px 6px}.score{font-size:34px;margin:2px 0}.ov .card h2{font-size:26px}#ht .big,#end .big,#pause .big,#intro .big{position:sticky;bottom:0;padding:11px 20px;font-size:18px;box-shadow:none;border:3px solid #0c1118}}</style>
+<script>
+// démarrage : progression visible en direct + mode secours automatique si le lancement précédent a bloqué
+window.__step='lecture de la page';window.__errs=[];window.__t0=Date.now();
+window.__safe=false;try{window.__safe=location.hash==='#secours'||localStorage.getItem('uf26boot')==='1';localStorage.setItem('uf26boot','1')}catch(x){}
+addEventListener('error',function(e){__errs.push((e.message||'erreur')+(e.filename?' ['+String(e.filename).split('/').pop()+':'+e.lineno+']':'')+(e.target&&e.target.src?' (fichier '+e.target.src+')':''))},true);
+addEventListener('unhandledrejection',function(e){__errs.push('promesse : '+(e.reason&&(e.reason.message||e.reason)||'?'))});
+window.__gl=null;
+window.__S=function(st){if(st)window.__step=st;var l=document.getElementById('load');if(!l)return;
+  var s=Math.round((Date.now()-__t0)/1000),esc=function(x){return String(x).replace(/[<>&]/g,'')};
+  if(s<20){l.innerHTML='Chargement du stade…<div style="font:500 14px/1.6 system-ui,sans-serif;color:#9fb3c8;margin-top:10px">Étape : '+esc(__step)+' · '+s+' s'+(__safe?' · mode secours':'')+'</div>';return}
+  if(__gl===null){__gl='?';try{var c=document.createElement('canvas'),g=c.getContext('webgl2')||c.getContext('webgl');__gl=g?((c.getContext('webgl2')?'WebGL2':'WebGL1')+' OK'):'WebGL indisponible';try{var d=g&&g.getExtension('WEBGL_debug_renderer_info');if(d)__gl+=' · '+g.getParameter(d.UNMASKED_RENDERER_WEBGL)}catch(y){}}catch(x){__gl='WebGL erreur'}}
+  l.style.cssText='position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:left;font:15px/1.5 system-ui,sans-serif;color:#e5e7eb;background:#06090d;z-index:99';
+  l.innerHTML='<div style="max-width:760px"><h2 style="margin:0 0 8px;color:#ff6b3d">Le jeu met trop de temps à démarrer</h2>Étape en cours : <b>'+esc(__step)+'</b> · <b>'+s+' s</b>'+(__safe?' · mode secours':'')+'<br>'+esc(__gl)+'<br>'+esc(navigator.userAgent)+'<br><br>'+(__errs.length?'<b>Erreurs :</b><br>'+__errs.slice(0,8).map(function(x){return '• '+esc(x)}).join('<br>'):'Aucune erreur signalée.')+'<br><br>Si le compteur de secondes ne bouge plus, le navigateur est figé à cette étape. Recharge la page : le jeu repartira en <b>mode secours</b> (graphismes allégés).<br><br>Fais une capture de cet écran et envoie-la.</div>'};
+var __iv=setInterval(function(){if(!document.getElementById('load')){clearInterval(__iv);return}__S()},500);
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="fpsBox" hidden style="position:fixed;right:8px;top:72px;z-index:60;font:600 13px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.6);padding:4px 8px;border-radius:6px;pointer-events:none"></div>
+<div id="app" tabindex="0" aria-label="Match de football en 3D">
+  <div id="load">Chargement du stade…</div>
+  <div class="hud" id="hud" hidden>
+    <div class="sb"><span><i id="cA"></i><span id="nA">AZO</span><span id="rA"></span></span><b id="sA">0</b><b id="sB">0</b><span><span id="rB"></span><span id="nB">RET</span><i id="cB"></i></span><em id="clk">0'</em><s id="add" hidden>+2</s></div>
+    <button class="hb" id="bCam">Caméra : TV</button>
+    <button class="hb" id="bPause">Pause</button>
+    <button class="hb" id="bSound">Son : oui</button>
+  </div>
+  <div id="feed"></div>
+  <canvas id="radar" width="600" height="400" hidden></canvas>
+  <div id="pinfo" hidden><b id="pName">9 · Moreau</b><small id="pPos">Attaquant</small><div class="bar"><i id="pSt"></i></div></div>
+  <div id="hint" hidden></div>
+  <div id="shot" hidden></div>
+  <div id="say"></div>
+  <div id="badge" hidden>RALENTI</div>
+  <div id="msg"></div>
+  <div id="fade"></div>
+
+  <div class="ov" id="menu" hidden>
+    <div class="card wide">
+      <h1>Ultra Foot <span>26</span></h1>
+      <p>11 contre 11 avec les lois du jeu. Choisis un emplacement puis une équipe.</p>
+      <div class="slots"><button class="slot" id="slotA" aria-pressed="true"></button><div class="vs">VS</div><button class="slot" id="slotB" aria-pressed="false"></button></div>
+      <div class="tabs" id="tabs"><button data-c="nat">Sélections</button><button data-c="club">Clubs</button><button data-c="afr">Clubs d’Afrique</button><button data-c="ultra">Ligue Ultra</button></div>
+      <div class="chips" id="groups"></div>
+      <input id="q" type="search" placeholder="Rechercher une équipe" autocomplete="off">
+      <div class="tgrid teams" id="tgrid"></div>
+      <div class="opts">
+        <span>Formation<span class="seg" id="segForm"></span></span>
+        <span>Pressing<span class="seg" id="segTac"><button data-v="bas">Bloc bas</button><button data-v="equi">Équilibré</button><button data-v="haut">Haut</button></span></span>
+      </div>
+      <div class="opts">
+        <span>Durée<span class="seg" id="segLen"><button data-v="4">4 min</button><button data-v="6">6 min</button><button data-v="10">10 min</button></span></span>
+        <span>Niveau<span class="seg" id="segDiff"><button data-v="amateur">Amateur</button><button data-v="pro">Pro</button><button data-v="legende">Légende</button></span></span>
+        <span>Stade<span class="seg" id="segStd"><button data-v="boduna">Boduna</button><button data-v="classique">Classique</button></span></span><span>Ciel<span class="seg" id="segAmb"><button data-v="nuit">Nuit</button><button data-v="jour">Jour</button><button data-v="dore">Ciel doré</button><button data-v="crep">Crépuscule</button><button data-v="orage">Couchant orageux</button><button data-v="etoiles">Nuit étoilée</button><button data-v="ville">Ville la nuit</button></span></span>
+      </div>
+      <div class="opts">
+        <span>Aide passe<span class="seg" id="segPass"><button data-v="assist">Assistée</button><button data-v="semi">Semi</button><button data-v="manuel">Manuelle</button></span></span>
+        <span>Aide tir<span class="seg" id="segShot"><button data-v="assist">Assisté</button><button data-v="manuel">Manuel</button></span></span>
+        <span>Changement de joueur<span class="seg" id="segSw"><button data-v="touche">Touche (manuel)</button><button data-v="auto">Auto</button></span></span>
+        <span>Corps des joueurs<span class="seg" id="segBody"><button data-v="reel">Réaliste</button><button data-v="mannequin">Mannequin</button></span></span>
+        <span>Météo<span class="seg" id="segWx"><button data-v="auto">Au hasard</button><button data-v="clair">Clair</button><button data-v="pluie">Pluie</button><button data-v="neige">Neige</button></span></span>
+        <span>Graphismes<span class="seg" id="segGfx"><button data-v="haute">Haute</button><button data-v="rapide">Rapide</button></span></span>
+        <span>Exclamations TV (anglais)<span class="seg" id="segExc"><button data-v="oui">Oui</button><button data-v="non">Non</button></span></span>
+        <span>Commentaire vocal<span class="seg" id="segVoice"><button data-v="oui">Oui</button><button data-v="non">Non</button></span></span>
+        <span>Adversaire<span class="seg" id="segP2"><button data-v="non">Ordinateur</button><button data-v="oui">Joueur 2 (même écran)</button></span></span>
+        <span>Mode<span class="seg" id="segMode"><button data-v="amical">Amical</button><button data-v="can">CAN</button><button data-v="ldc">Ligue des champions CAF</button><button data-v="cc">Coupe CAF</button><button data-v="lig">Championnat</button><button data-v="coupe">Coupe (8)</button></span></span>
+        <span>Relance<span class="seg" id="segRel"><button data-v="courte">Courte</button><button data-v="mixte">Mixte</button><button data-v="longue">Longue</button></span></span>
+      </div>
+      <button class="big" id="start">Coup d'envoi</button><button class="big alt" id="bEdit">Éditer l'équipe</button>
+      <div class="keys">
+        <span><kbd>ZQSD</kbd> <kbd>flèches</kbd></span><span>Déplacement (relatif à la caméra) · <kbd>Maj</kbd> sprint (fatigue)</span>
+        <span><kbd>J</kbd></span><span>Passe : maintenir pour la puissance (choisit le receveur selon l'aide). En défense : maintenir pour presser et tacler</span>
+        <span><kbd>L</kbd></span><span>Passe en profondeur (attention au hors-jeu)</span>
+        <span><kbd>I</kbd></span><span>Centre / passe longue, maintenir pour doser</span>
+        <span><kbd>K</kbd></span><span>Tir : court = rasant, moyen = enroulé, long = lob. Tête ou volée à l'arrivée du ballon. En défense : tacle glissé</span>
+        <span><kbd>O</kbd></span><span>Feinte / crochet (peut déséquilibrer le défenseur)</span>
+        <span><kbd>Espace</kbd> / <kbd>E</kbd></span><span>Changer de joueur (+ direction pour choisir lequel ; anneau bleu = prochain joueur) · <kbd>C</kbd> caméra · <kbd>P</kbd> pause et remplacements</span>
+        <span><b>Joueur 2</b></span><span>Flèches pour bouger · <kbd>1</kbd> passe · <kbd>2</kbd> tir · <kbd>3</kbd> profondeur · <kbd>5</kbd> lob · <kbd>4</kbd> feinte · <kbd>0</kbd> sprint · <kbd>Entrée</kbd> changer (pavé numérique ; sans pavé : <kbd>N</kbd> <kbd>M</kbd> <kbd>,</kbd> <kbd>.</kbd> <kbd>/</kbd> et <kbd>Maj droite</kbd>) · ou 2e manette</span>
+        <span><b>Manette</b></span><span>Stick gauche ou croix : déplacement · <kbd>A</kbd> passe · <kbd>X</kbd> tir · <kbd>Y</kbd> profondeur · <kbd>B</kbd> centre / lob · <kbd>RB</kbd>/<kbd>RT</kbd> sprint · <kbd>LB</kbd>/<kbd>LT</kbd> changer de joueur · stick droit ou <kbd>L3</kbd>/<kbd>R3</kbd> feinte · <kbd>Start</kbd> pause · <kbd>Select</kbd> caméra. Dans les menus : stick pour se déplacer, <kbd>A</kbd> valider, <kbd>B</kbd> retour, <kbd>Start</kbd> coup d'envoi</span>
+      </div>
+    </div>
+  </div>
+  <div id="padInfo" hidden></div>
+  <div class="ov" id="edit" hidden>
+    <div class="card wide"><h2>Mode Édition</h2><p>Renomme l'équipe et ses joueurs, et règle l'apparence de chacun : clique sur un joueur pour l'éditer. C'est enregistré dans ce navigateur.</p>
+      <div class="erow"><label>Nom <input type="text" id="eName" maxlength="28"></label><label>Code <input type="text" id="eId" maxlength="3" size="4"></label></div>
+      <div class="ewrap"><div class="eplayers" id="ePl"></div><div class="elook"><canvas id="ePv" width="240" height="300" aria-label="Aperçu du joueur"></canvas><div id="eCtl"></div></div></div>
+      <button class="big" id="eSave">Enregistrer</button><button class="big alt" id="eReset">Valeurs d'origine</button><button class="big alt" id="eCancel">Annuler</button>
+    </div>
+  </div>
+  <div class="ov" id="subsOv" hidden>
+    <div class="card wide"><h2>Remplacements</h2><p id="subsNote"></p>
+      <div class="subs"><div><h3>Sur le terrain</h3><div id="subOn"></div></div><div><h3>Banc</h3><div id="subOff"></div></div></div>
+      <button class="big" id="subDo" disabled>Effectuer le changement</button><button class="big alt" id="subBack">Retour</button>
+    </div>
+  </div>
+  <div class="ov" id="pause" hidden>
+    <div class="card"><h2>Pause</h2><p id="pauseNote"></p><table class="stats" id="pStats"></table>
+      <button class="big" id="resume">Reprendre</button><button class="big alt" id="bSubs">Remplacements</button><button class="big alt" id="quit">Quitter</button></div>
+  </div>
+  <div class="ov" id="ht" hidden>
+    <div class="card"><h2>Mi-temps</h2><div class="score" id="htS"></div><div class="scorers" id="htG"></div><table class="stats" id="htStats"></table>
+      <button class="big" id="second">2e mi-temps</button></div>
+  </div>
+  <div class="ov" id="intro" hidden>
+    <div class="card wide"><h2 id="inT"></h2><p id="inP"></p><div class="subs" id="inL"></div><button class="big" id="inGo">Coup d'envoi</button></div>
+  </div>
+  <div class="ov" id="cupOv" hidden>
+    <div class="card wide"><h2 id="cupT">Coupe</h2><p id="cupP"></p><div class="bracket" id="cupB"></div><button class="big" id="cupPlay">Jouer le match</button><button class="big alt" id="cupNew">Nouvelle compétition</button><button class="big alt" id="cupQuit">Menu</button></div>
+  </div>
+  <div class="ov" id="end" hidden>
+    <div class="card"><h2 id="endT">Fin du match</h2><div class="score" id="endS"></div><div class="scorers" id="endG"></div><table class="stats" id="endStats"></table>
+      <button class="big" id="again">Revanche</button><button class="big alt" id="toMenu">Changer d'équipes</button></div>
+  </div>
+  <div class="touch" id="touch" hidden>
+    <div class="stick" id="stick"><div class="knob" id="knob"></div></div>
+    <div class="pad">
+      <button data-k="sw">Changer</button><button data-k="lb">Centre</button><button data-k="th">Prof.</button>
+      <button data-k="sp">Sprint</button><button data-k="pa">Passe</button><button data-k="sh">Tir</button><button data-k="fe">Feinte</button>
+    </div>
+  </div>
+</div>
+
+<script>if (!window.claude) window.LINKROOM = (g) => import('./js/linkroom.js').then(m => m.linkRoom(g));</script>
+<script type="module" src="js/charge.js"></script>
+</body>
+</html>
