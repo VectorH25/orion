@@ -87,7 +87,7 @@ function mapBase(m) { // fond de la mini-carte
 }
 mapBase(MAPS.adria);
 // les villes se construisent à l'arrivée et se libèrent au départ, pour ménager la mémoire
-function ensure(m) { if (m.group) return; const t = buildZone(scene, W.kit, m.city); Object.assign(m, { group: t.group, boxes: t.boxes, pts: t.pts, clock: t.clock }); if (t.pts.ride) m.rides = t.pts.ride.map(([x, z, , k]) => [x, z, k]); mapBase(m); }
+function ensure(m) { if (m.group) return; const t = buildZone(scene, W.kit, m.city); Object.assign(m, { group: t.group, boxes: t.boxes, pts: t.pts, clock: t.clock, anim: t.anim }); if (t.pts.ride) m.rides = t.pts.ride.map(([x, z, , k]) => [x, z, k]); mapBase(m); }
 const BASE = new Set(Object.values(W.kit.MAT));
 function drop(m) { if (!m.city || !m.group) return; const seen = new Set(); m.group.traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const mt of [].concat(o.material)) if (!BASE.has(mt) && !seen.has(mt)) { seen.add(mt); mt.map?.dispose?.(); mt.dispose(); } } }); scene.remove(m.group); m.group = null; }
 const PT = id => MAPS[id].pts || {};
@@ -634,7 +634,7 @@ function tick(dt) {
 function loop(now) {
   requestAnimationFrame(loop); const raw = now - prev; prev = now; const dt = clamp(raw / 1000, 0, .05); gamepad(dt); if (PVP.on && (mode === 'pause' || mode === 'arm')) { time += dt; if (NET.guest) NET.guestTick(dt); else NET.hostTick(dt); PVP.tick(dt); } if (mode === 'pause' || mode === 'fly' || mode === 'arm' || mode === 'end' || document.hidden) return;
   if (mode === 'play') { tick(dt); if (mode !== 'play') return; } else { time += dt; }
-  fx.update(dt, cam.position, time); draw(); if (mode === 'play') { overlay(dt); if (fr++ % 2 === 0) minimap(); if (fr % 4 === 0) hud(); }
+  fx.update(dt, cam.position, time); MP?.anim?.(dt, cam.position, time); draw(); if (mode === 'play') { overlay(dt); if (fr++ % 2 === 0) minimap(); if (fr % 4 === 0) hud(); }
   // netteté adaptée à la machine
   moy += (raw - moy) * .05; if (moy > 26) slow += dt; else slow = 0; if (moy < 17.5 && pr < prMax) fast += dt; else fast = 0; if (slow > 1.6 && pr > .55) { pr = Math.max(.55, pr * .82); fx.q = Math.max(.55, fx.q * .85); slow = 0; moy = 20; resize(); } if (fast > 8) { pr = Math.min(prMax, pr * 1.12); fast = 0; resize(); }
 }

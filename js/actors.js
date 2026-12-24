@@ -25,7 +25,7 @@ export async function loadSoldiers() { let low = false; try { low = localStorage
   const l = [], k = (geo, c, m) => l.push({ g: geo, c, m }), H = Math.PI / 2;
   k(rbox(.046, .08, .24, .01), 0x141516, M4(0, 0, .28)); k(rbox(.048, .052, .27, .01), 0x1d1e1f, M4(0, .008, .52)); k(new THREE.CylinderGeometry(.011, .011, .2, 8), 0x0b0b0b, M4(0, .01, .74, H)); k(new THREE.CylinderGeometry(.017, .017, .07, 8), 0x0b0b0b, M4(0, .01, .85, H)); k(rbox(.028, .15, .06, .01), 0x111213, M4(0, -.1, .34, -.2)); k(rbox(.03, .09, .04, .01), 0x141515, M4(0, -.075, .21, .32)); k(rbox(.032, .09, .13, .014), 0x151617, M4(0, -.012, .06)); k(new THREE.CylinderGeometry(.015, .015, .14, 8), 0x101111, M4(0, .006, .15, H)); k(rbox(.042, .055, .08, .01), 0x0f1010, M4(0, .068, .3)); k(new THREE.BoxGeometry(.018, .01, .4), 0x0c0d0d, M4(0, .042, .42));
   buildBodies(g.scene, PROF); const fit = outfits(); const ptl = new THREE.TextureLoader(), photo = {}; await Promise.all(Object.keys(PROF).map(async t => { const tx = await ptl.loadAsync(`img/soldat_${t}.jpg`); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; photo[t] = new THREE.MeshStandardMaterial({ map: tx, roughness: .86, metalness: 0, envMapIntensity: .6 }); })); photo.foe2 = photo.foe.clone(); photo.foe2.color.set(0xc8c4b0); fit.photo = photo;
-  kit = { fit, root: g.scene, clips: Object.fromEntries(g.animations.map(a => [a.name, a])), foe: [body(foe), visor(0x8a1408)], foe2: [body(foe2), visor(0x6a2a10)], ally: [body(ally), visor(0x1c6672)], civ: [body(ally, 0xe39a62), visor(0x333333)], gun: merge(l), gmat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .5 }) };
+  kit = { fit, root: g.scene, clips: Object.fromEntries(g.animations.map(a => [a.name, a])), foe: [body(foe), visor(0x8a1408)], foe2: [body(foe2), visor(0x6a2a10)], ally: [body(ally), visor(0x1c6672)], civ: [body(ally, 0xe39a62), visor(0x333333)], fp: fusilPlasma(), fpm: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), gun: merge(l), gmat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .5 }) };
 }
 const _a = V(), _b = V(), _c = V(), _t = V(), _m = V(), _n = V(), _p = V(), _q = new THREE.Quaternion(), _w = new THREE.Quaternion(), _r = V(), _f = V(), _u = V();
 const wpos = (b, o) => o.setFromMatrixPosition(b.matrixWorld);
@@ -36,11 +36,24 @@ function ik(A, B, C, t, pole) { // chaîne à deux os : épaule-coude-main ou ha
   spin(A, _q.setFromUnitVectors(_b.sub(_a).normalize(), _p.copy(_m).sub(_a).normalize())); wpos(B, _b); wpos(C, _c); spin(B, _q.setFromUnitVectors(_c.sub(_b).normalize(), _p.copy(_n).sub(_b).normalize()));
 }
 const point = (b, tip, dir) => { wpos(b, _a); wpos(tip, _b); spin(b, _q.setFromUnitVectors(_b.sub(_a).normalize(), dir)); };
+
+// fusil à plasma porté par les soldats (vue extérieure) : coque blanche, bobines et chambre lumineuses
+function fusilPlasma() {
+  const l = [], gl = [], H2 = Math.PI / 2, b = (w, h, d, x, y, z, c, rx = 0) => l.push({ g: rbox(w, h, d, Math.min(w, h, d) * .25), m: M4(x, y, z, rx), c }), cyl = (r, len, x, y, z, c, L = l, rx = H2) => L.push({ g: new THREE.CylinderGeometry(r, r, len, 14), m: M4(x, y, z, rx), c });
+  b(.045, .075, .17, 0, .005, .07, 0x2a2e33); b(.03, .03, .1, 0, .045, .11, 0x2a2e33);           // crosse
+  b(.068, .1, .34, 0, .025, .33, 0xdadedf); b(.072, .03, .3, 0, .08, .34, 0xb8bec2);             // carcasse, rail
+  b(.034, .11, .045, 0, -.075, .22, 0x1c1f22, -.25); b(.03, .02, .06, 0, -.03, .27, 0x1c1f22);  // poignée, pontet
+  b(.05, .06, .3, 0, .03, .62, 0x8e959b); b(.03, .04, .12, 0, -.03, .58, 0x2a2e33);            // garde-main, poignée avant
+  cyl(.018, .1, 0, .03, .82, 0x3a3f44); b(.03, .036, .09, 0, .118, .33, 0x15181a);              // émetteur, viseur
+  for (const z of [.52, .6, .68]) gl.push({ g: new THREE.TorusGeometry(.032, .006, 6, 18), m: M4(0, .03, z), c: 0x3fd8ff });
+  cyl(.022, .085, 0, -.095, .37, 0x3fd8ff, gl, 0); cyl(.012, .02, 0, .03, .875, 0x9ff0ff, gl); gl.push({ g: new THREE.BoxGeometry(.074, .012, .22), m: M4(0, .025, .33), c: 0x3fd8ff }); gl.push({ g: new THREE.CircleGeometry(.013, 12), m: M4(0, .118, .376), c: 0x7fffe0 });
+  return { g: merge(l), glow: merge(gl) };
+}
 export class Soldier {
   constructor(scene, team, x, z, name) {
     this.scene = scene; this.team = team; this.name = name; this.o = new THREE.Group(); this.o.rotation.order = 'YXZ'; const r = this.r = clone(kit.root); r.rotation.y = Math.PI; this.o.add(r); const B = this.B = {}, mats = team === 'foe' ? kit[R() < .45 ? 'foe2' : 'foe'] : kit[team] || kit.ally;
     const civ = team === 'civ', cv = 'civ' + (R() * Object.keys(PROF).filter(k => k.startsWith('civ')).length | 0), want = civ ? 'body_' + cv : team === 'foe' ? 'body_foe' : 'body_ally', ph = kit.fit.photo[civ ? cv : mats === kit.foe2 ? 'foe2' : team === 'foe' ? 'foe' : 'ally']; r.traverse(n => { if (n.isBone) B[n.name.replace(/^mixamorig:?/, '')] = n; if (n.isMesh) { n.visible = n.name === want; n.material = n.name === 'body_civ' ? kit.fit.civ[R() * kit.fit.civ.length | 0] : n.name.startsWith('body_') ? ph : mats[n.name.includes('visor') ? 1 : 0]; n.castShadow = n.receiveShadow = true; n.frustumCulled = false; } });
-    this.gun = new THREE.Mesh(kit.gun, kit.gmat); this.gun.castShadow = true; this.gun.rotation.order = 'YXZ'; this.o.add(this.gun);
+    this.gun = new THREE.Mesh(kit.fp ? kit.fp.g : kit.gun, kit.gmat); this.gun.castShadow = true; if (kit.fp) this.gun.add(new THREE.Mesh(kit.fp.glow, team === 'foe' ? (kit.fpk ||= new THREE.MeshBasicMaterial({ color: 0xff3ad0, toneMapped: false })) : kit.fpm)); this.gun.rotation.order = 'YXZ'; this.o.add(this.gun);
     this.mix = new THREE.AnimationMixer(r); this.act = {}; for (const n of ['Idle', 'Walk', 'Run']) { const a = this.act[n] = this.mix.clipAction(kit.clips[n]); a.play(); a.time = R() * a.getClip().duration; a.setEffectiveWeight(n === 'Idle' ? 1 : 0); } { const n = { ally: 'colon', foe: '' }[team]; if (n) habille(this, n); } scene.add(this.o);
     this.p = { x, y: 0, z }; this.yaw = 0; this.face = 0; this.hp = this.max = 100; this.crouch = 0; this.wantC = 0; this.v = 0; this.sv = 0; this.st = 'go'; this.tm = 0; this.path = null; this.pi = 0; this.cd = rr(.6, 1.4); this.b = 0; this.see = 0; this.dead = 0; this.pitch = 0; this.fall = 0; this.think = R() * .3; this.kick = 0; this.sup = 0; this.up = 0; this.far = 0; this.seed = R() * 2 - 1;
   }
