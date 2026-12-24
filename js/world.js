@@ -100,13 +100,13 @@ export function makeSky(renderer, scene, o = {}) {
 // ---------- sol : pavés mouillés, flaques et bassin du port ----------
 export function makeGround(renderer, scene, cob) {
   const rt = new THREE.WebGLRenderTarget(512, 512, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
-  const U = { refl: { value: rt.texture }, texM: { value: new THREE.Matrix4() }, time: { value: 0 }, town: { value: 0 }, dry: { value: 0 }, sd: { value: tex('t_sable') }, sdn: { value: tex('t_sable_n', false) }, rs: { value: Array.from({ length: 8 }, () => new THREE.Vector4(1e4, 1e4, 1e4, 1e4)) }, rw: { value: new Array(8).fill(0) }, gzr: { value: Array.from({ length: 4 }, () => new THREE.Vector4(1e4, 1e4, 0, 0)) }, cwz: { value: new THREE.Vector4(1e4, 1e4, 1e4, 1e4) }, wt: { value: [new THREE.Vector4(207, 0, 192.55, 400), new THREE.Vector4(1e4, 1e4, 0, 0), new THREE.Vector4(1e4, 1e4, 0, 0)] }, pv0: { value: new THREE.Vector3(.34, .27, .185) }, pv1: { value: new THREE.Vector3(.46, .385, .28) } };
+  const U = { refl: { value: rt.texture }, texM: { value: new THREE.Matrix4() }, time: { value: 0 }, town: { value: 0 }, dry: { value: 0 }, gc0: { value: new THREE.Vector3(.50, .33, .24) }, gc1: { value: new THREE.Vector3(.74, .56, .42) }, sd: { value: tex('t_sable') }, sdn: { value: tex('t_sable_n', false) }, rs: { value: Array.from({ length: 8 }, () => new THREE.Vector4(1e4, 1e4, 1e4, 1e4)) }, rw: { value: new Array(8).fill(0) }, gzr: { value: Array.from({ length: 4 }, () => new THREE.Vector4(1e4, 1e4, 0, 0)) }, cwz: { value: new THREE.Vector4(1e4, 1e4, 1e4, 1e4) }, wt: { value: [new THREE.Vector4(207, 0, 192.55, 400), new THREE.Vector4(1e4, 1e4, 0, 0), new THREE.Vector4(1e4, 1e4, 0, 0)] }, pv0: { value: new THREE.Vector3(.34, .27, .185) }, pv1: { value: new THREE.Vector3(.46, .385, .28) } };
   const mat = new THREE.MeshStandardMaterial({ map: cob, roughness: 0.62, metalness: 0, envMapIntensity: 0.35 });
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 texM;varying vec4 vM;varying vec3 vW;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;vM=texM*vec4(vW,1.);');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D refl,sd,sdn;uniform float time,town,dry;uniform vec4 rs[8],gzr[4],wt[3],cwz;uniform float rw[8];uniform vec3 pv0,pv1;float seg(vec2 p,vec2 a,vec2 b){vec2 q=p-a,r=b-a;return length(q-r*clamp(dot(q,r)/dot(r,r),0.,1.));}varying vec4 vM;varying vec3 vW;${NOISE}
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D refl,sd,sdn;uniform float time,town,dry;uniform vec3 gc0,gc1;uniform vec4 rs[8],gzr[4],wt[3],cwz;uniform float rw[8];uniform vec3 pv0,pv1;float seg(vec2 p,vec2 a,vec2 b){vec2 q=p-a,r=b-a;return length(q-r*clamp(dot(q,r)/dot(r,r),0.,1.));}varying vec4 vM;varying vec3 vW;${NOISE}
       float pud,har;vec2 wn;`)
       .replace('#include <map_fragment>', `
       vec2 w=vW.xz;har=0.;for(int i=0;i<3;i++){vec2 qq=abs(w-wt[i].xy)-wt[i].zw;har=max(har,1.-smoothstep(-.05,.05,max(qq.x,qq.y)));}
@@ -134,7 +134,7 @@ export function makeGround(renderer, scene, cob) {
         t*=.78+.34*fbm(w*.4);alb=mix(t*.72,t*.42,pud);wn=mix(vec2(gn-.5)*.22+(jt-.5)*.03*k,rp*.04,pud);
         alb=mix(alb,vec3(.018,.024,.026),har);wn=mix(wn,rh*.30,har);
       }
-      if(dry>.9){float du=fbm(w*.045+3.1);alb=mix(vec3(.50,.33,.24),vec3(.74,.56,.42),du)*(.88+.24*ns(w*1.9))*(.92+.16*sin(w.x*.9+w.y*.35+du*6.));vec2 q1=w*.21,q2=mat2(.8,.6,-.6,.8)*w*.057;float s1=dot(texture2D(sd,q1).rgb,vec3(.333)),s2=dot(texture2D(sd,q2).rgb,vec3(.333)),fa=1.-smoothstep(25.,90.,length(cameraPosition-vW));alb*=mix(1.,.35+1.35*s1,.75*fa+.1)*mix(1.,.5+1.05*s2,.7);vec2 n1=texture2D(sdn,q1).xy*2.-1.,n2=texture2D(sdn,q2).xy*2.-1.;wn=wn*.15+vec2(-n1.x,-n1.y)*.55*fa+vec2(-n2.x,-n2.y)*.35;}
+      if(dry>.9){float du=fbm(w*.045+3.1);alb=mix(gc0,gc1,du)*(.88+.24*ns(w*1.9))*(.92+.16*sin(w.x*.9+w.y*.35+du*6.));vec2 q1=w*.21,q2=mat2(.8,.6,-.6,.8)*w*.057;float s1=dot(texture2D(sd,q1).rgb,vec3(.333)),s2=dot(texture2D(sd,q2).rgb,vec3(.333)),fa=1.-smoothstep(25.,90.,length(cameraPosition-vW));alb*=mix(1.,.35+1.35*s1,.75*fa+.1)*mix(1.,.5+1.05*s2,.7);vec2 n1=texture2D(sdn,q1).xy*2.-1.,n2=texture2D(sdn,q2).xy*2.-1.;wn=wn*.15+vec2(-n1.x,-n1.y)*.55*fa+vec2(-n2.x,-n2.y)*.35;}
       diffuseColor.rgb=alb;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(mix(.50,.09,pud),.88,dry),.12,har);')
       .replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(normalize(vec3(wn.x,1.,wn.y)),0.)).xyz);')

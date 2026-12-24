@@ -16,8 +16,8 @@ export function buildZone(scene, K, zone) {
   K.addMat('alien', std({ ...surf('t_khar', 1.1), metalness: .45, roughness: .5 }));
   const TL = new THREE.TextureLoader(), img = (u, r = 1) => { const t = TL.load(u); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.repeat.set(r, r); return t; };
   if (zone === 'temple' || zone === 'colonie') K.addMat('stone', std({ map: img('img/pierre.jpg'), roughness: .9, metalness: 0 }));
-  if (zone === 'station') K.addMat('deck', std({ ...surf('t_pont', 1.1), roughness: .5, metalness: .55 }));
-  if (zone === 'desert' || zone === 'colonie' || zone === 'temple') K.addMat('ruche', std({ map: img('img/chitine.jpg', 2), roughness: .8, metalness: .1 }));
+  if (zone === 'station' || zone === 'ocean' || zone === 'epave') K.addMat('deck', std({ ...surf('t_pont', 1.1), roughness: .5, metalness: .55 }));
+  if (zone === 'desert' || zone === 'colonie' || zone === 'temple' || zone === 'jungle') K.addMat('ruche', std({ map: img('img/chitine.jpg', 2), roughness: .8, metalness: .1 }));
   const glowM = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }); K.addMat('glow', glowM);
   K.addMat('crys', new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .12, metalness: .1, transparent: true, opacity: .86, emissive: 0x0a3a3a, envMapIntensity: 1.6 }));
   const holoM = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }); K.addMat('holo', holoM);
@@ -87,7 +87,8 @@ export function buildZone(scene, K, zone) {
   }
   function parked(type, x, z, ry = 0, sc = 1, y = 0) { const o = buildShip(type); o.scale.setScalar(sc); o.position.set(x, y, z); o.rotation.y = ry; g.add(o); const L = { truck: 7.2, jeep: 4.2, pick: 5, van: 5.2 }[type] * sc, W = { truck: 5.6, jeep: 4.2, pick: 4.6, van: 2.2 }[type] * sc, a = Math.abs(Math.cos(ry)), b = Math.abs(Math.sin(ry)); col(x, y + SHIP_H[type] * sc / 2, z, L * a + W * b, SHIP_H[type] * sc, L * b + W * a); }
   function wreck(x, z, ry = .4) { put('panel', rbox(4.2, 1.2, 2, .3), M4(x, .7, z, .15, ry, .25), 0x1c1a18); put('panel', rbox(1.8, .8, 1.7, .3), M4(x + .6, 1.5, z, .2, ry, .2), 0x141210); for (let i = 0; i < 6; i++) put('panel', new THREE.BoxGeometry(rnd(.3, .9), .08, rnd(.3, .9)), M4(x + rnd(-3, 3), .05, z + rnd(-3, 3), 0, rnd(3), 0), 0x222222); col(x, .8, z, 4, 1.6, 4); }
-  if (zone === 'colonie') colonie(); else if (zone === 'desert') desert(); else if (zone === 'temple') temple(); else station();
+  const W2 = { glace, ocean, orbitale, jungle, epave, volcan };
+  if (zone === 'colonie') colonie(); else if (zone === 'desert') desert(); else if (zone === 'temple') temple(); else if (W2[zone]) W2[zone](); else station();
   K.flush(g);
   return { group: g, boxes: boxes.slice(), clock: null, pts };
 
@@ -189,4 +190,84 @@ export function buildZone(scene, K, zone) {
     pts.huts = [hut(-30, 50, 9, 8, { door: 'e', c: 0x9aa0a6 })];
     Object.assign(pts, { hostages: [[-31, 47], [-28, 52], [8, -46.5], [-8, -46.5]], intel: [[-33, 62], [33, 20], [-8, -14]], reach: [0, -30, 8], relays: [[-16, -58], [16, -58]], varga: [0, -62], ride: [[4, 84, 0, 'quad'], [-6, 84, 0, 'moto']], med: [[-30, 51], [0, 60], [-20, 20], [20, -10], [-30, -54], [30, -54]] });
   }
+  // ================= Les six mondes du second acte =================
+  function water(x0, x1, z0, z1, c = 0x1d6a78, wall = 1) { const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-H), new THREE.MeshStandardMaterial({ color: c, roughness: .08, metalness: .3, transparent: true, opacity: .9, envMapIntensity: 1.4 })); m.position.set((x0 + x1) / 2, .03, (z0 + z1) / 2); g.add(m); if (wall) col((x0 + x1) / 2, 1, (z0 + z1) / 2, x1 - x0, 2, z1 - z0); }
+  function lava(x0, x1, z0, z1) { put('glow', new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-H), M4((x0 + x1) / 2, .05, (z0 + z1) / 2), 0xff5a12); for (let i = 0; i < (x1 - x0) * (z1 - z0) / 40; i++) put('glow', new THREE.CircleGeometry(rnd(.3, 1.2), 8).rotateX(-H), M4(rnd(x0, x1), .07, rnd(z0, z1)), 0xffc040); col((x0 + x1) / 2, 1, (z0 + z1) / 2, x1 - x0, 2, z1 - z0); }
+  function rail(x0, x1, z0, z1) { const w = x1 - x0, d = z1 - z0; for (const [cx, cz, ww, dd] of [[(x0 + x1) / 2, z0, w, .08], [(x0 + x1) / 2, z1, w, .08], [x0, (z0 + z1) / 2, .08, d], [x1, (z0 + z1) / 2, .08, d]]) { B('panel', ww, .06, dd, cx, 1.05, cz, { c: 0xd9b22a }); } }
+  function tree(x, z, h = 26, r = 1.4) { cyl('rock', r * .55, r, h, x, 0, z, 0x4a3828, 9); for (let i = 0; i < 5; i++) { const a = rnd(7); beam('rock', V(x, rnd(1, 2), z), V(x + Math.cos(a) * r * 2.4, 0, z + Math.sin(a) * r * 2.4), r * .28, 0x3e2e22); } for (let i = 0; i < 4; i++) { const s = rnd(5, 9); put('hab', new THREE.SphereGeometry(s, 12, 8), M4(x + rnd(-4, 4), h + rnd(-2, 4), z + rnd(-4, 4), 0, 0, 0, 1, .45, 1), new THREE.Color(0x1f4a26).multiplyScalar(rnd(.7, 1.2))); } col(x, h / 2, z, r * 2, h, r * 2); }
+  function shroom(x, z, c = 0x3fffd0) { const h = rnd(.8, 2.2); cyl('hab', .08, .12, h, x, 0, z, 0x3a5a4a, 6); put('glow', new THREE.SphereGeometry(rnd(.3, .6), 10, 6, 0, Math.PI * 2, 0, H), M4(x, h, z), c); }
+  function tour(x, z, w, d, h, c = 0x3a4048, glow = 0x7fd8ff) { B('panel', w, h, d, x, 0, z, { c, hit: 1, s: 4 }); for (let y = 4; y < h - 2; y += 3.4) for (const [px, pz, rw, rd] of [[x, z + d / 2 + .02, w * .86, .05], [x, z - d / 2 - .02, w * .86, .05], [x + w / 2 + .02, z, .05, d * .86], [x - w / 2 - .02, z, .05, d * .86]]) if (rnd() < .8) put('glow', new THREE.BoxGeometry(rw, .5, rd), M4(px, y, pz), new THREE.Color(glow).multiplyScalar(rnd(.4, 1))); put('panel', rbox(w * .6, 2, d * .6, .2), M4(x, h + 1, z), 0x2a2e34); }
+  function glace() { // lune glacée Tessaly : plaine gelée, falaises, base de recherche ensevelie
+    for (let i = 0; i < 46; i++) { const x = rnd(-58, 58), z = rnd(-78, 140); if (Math.abs(x) < 12 || (z < -20 && Math.abs(x) < 34)) continue; rnd() < .6 ? rock(x, z, rnd(2, 5), 0xcfe2ec, rnd(.6, 1.5)) : crystal(x, z, rnd(1, 2.2), 0xa8e8ff); }
+    for (const [x, z, s] of [[-70, 20, 16], [72, 60, 18], [-74, 110, 15], [70, -40, 16], [-72, -60, 14]]) rock(x, z, s, 0xb8d0dc, 2.4);
+    for (let i = 0; i < 26; i++) put('hab', new THREE.SphereGeometry(rnd(2, 5), 12, 6, 0, Math.PI * 2, 0, H), M4(rnd(-55, 55), -.4, rnd(-70, 140), 0, rnd(3), 0, 1, .25, 1), 0xf2f6f8);
+    hab(-14, 14, -66, -48, 7, { sign: 'BASE TESSALY', sf: 's', acc: 0xd9662a }); hab(-32, -18, -58, -40, 5, { acc: 0x2a8fd9 }); hab(18, 32, -60, -42, 5, { acc: 0xd9b22a }); dome(-24, -72, 6, 0xf4f6f8); dome(24, -74, 5);
+    radar(-36, -30, 2.6); radar(36, -28, 2); tower(-40, -64); tower(40, -64); lz(0, -30, 7); wreck(8, 30, .8); wreck(-14, 74, -.4);
+    for (const [x, z] of [[-6, -20], [6, -16], [-8, 20], [9, 50], [-6, 90]]) post(x, z, 0xbfe8ff); [[-4, 60, 0], [6, 40, H], [-8, 4, .3], [10, -6, -.2]].forEach(a => barrier(...a));
+    for (const [x, z, r] of [[-20, 10, 0], [22, 24, H], [-24, 64, 0], [20, 94, H], [-4, 110, .3]]) container(x, z, r, [0xd9662a, 0x2a5a8a, 0xe8e8e4][rnd(3) | 0]); crate(-6, 120, 1.1); crate(6, 30, 1.1); crate(-10, -24, 1.1);
+    for (let i = 0; i < 4; i++) { cyl('panel', .8, .8, 2.6, -30 + i * 4, 0, 40, 0x9aa4aa, 14); put('glow', new THREE.BoxGeometry(.6, 1.6, .05), M4(-30 + i * 4, 1.3, 40.82), 0x7fe0ff); col(-30 + i * 4, 1.3, 40, 1.6, 2.6, 1.6); } // capsules cryogéniques
+    lz(0, 128, 8); dropship(-14, 128, .3); pts.huts = [hut(30, 60, 9, 8, { door: 'w', c: 0xe0e6ea })];
+    col(0, 5, -82, 130, 10, 2); col(-62, 5, 30, 2, 10, 230); col(62, 5, 30, 2, 10, 230); col(0, 5, 144, 130, 10, 2);
+    Object.assign(pts, { reach: [0, -40, 9], hostages: [[-38, -48], [38, -50], [-8, -75], [10, -76]], intel: [[-30, 40], [20, 94], [-36, -30], [36, -28]], ride: [[6, 124, 0, 'quad'], [-4, 120, 0, 'jeep']], med: [[30, 61], [0, 60], [-20, 10], [10, -20], [-30, -40]] });
+  }
+  function ocean() { // planète océan Thalassa : plateformes sur pilotis au-dessus de la houle
+    const decks = [[-8, 8, -70, 142], [-56, 56, 78, 100], [-56, 56, 18, 40], [-56, 56, -60, -26], [-56, -36, -26, 78], [36, 56, -26, 78]];
+    for (const [x0, x1, z0, z1] of decks) { B('deck', x1 - x0, .06, z1 - z0, (x0 + x1) / 2, 0, (z0 + z1) / 2, { c: 0x8a9096, s: 3 }); for (let x = x0 + 2; x < x1; x += 10) for (let z = z0 + 2; z < z1; z += 10) cyl('panel', .5, .6, 10, x, -10, z, 0x3a4248, 8); }
+    for (const [x0, x1, z0, z1] of [[-60, -8, 100, 146], [8, 60, 100, 146], [-36, -8, 40, 78], [8, 36, 40, 78], [-36, -8, -26, 18], [8, 36, -26, 18], [-60, -8, -80, -60], [8, 60, -80, -60]]) { water(x0, x1, z0, z1); rail(x0, x1, z0, z1); }
+    { const m = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400).rotateX(-H), new THREE.MeshStandardMaterial({ color: 0x1a5866, roughness: .1, metalness: .3, envMapIntensity: 1.4 })); m.position.set(0, -.4, 40); g.add(m); }
+    hab(-50, -38, 80, 98, 6, { sign: 'POMPAGE', acc: 0x2a8fd9 }); hab(38, 50, 82, 98, 7, { acc: 0xd9662a }); hab(-50, -36, 20, 38, 8, { sign: 'LABO MARIN', acc: 0x3fae6a }); hab(36, 52, 22, 38, 6, { acc: 0xd9b22a });
+    lz(0, -44, 11); text('PLATEFORME D’APPONTAGE', 7, 1.2, '#ffcf7a', 0, 1.4, -31, 0); radar(-48, -50, 3); radar(48, -52, 2.4); tower(-50, -30, 9); tower(50, -30, 9);
+    for (let i = 0; i < 2; i++) { const x = i ? 44 : -44; beam('panel', V(x, 0, 60), V(x, 22, 60), .5, 0xd9b22a); beam('panel', V(x, 22, 60), V(x + (i ? -14 : 14), 24, 60), .4, 0xd9b22a); } // grues
+    for (const [x, z, r] of [[-20, 90, 0], [22, 86, H], [-22, 28, H], [20, 30, 0], [-30, -40, 0], [30, -46, H]]) container(x, z, r, [0x8a4a2a, 0x2a5a8a, 0x5a6a3a][rnd(3) | 0]); for (const [x, z] of [[-4, 120], [5, 60], [-5, 0], [4, -14]]) barrier(x, z, rnd() < .5 ? 0 : H);
+    crate(-6, 132, 1.1); crate(6, 60, 1.1); crate(-6, -20, 1.1); pts.huts = [hut(46, 0, 9, 8, { door: 'w', c: 0xc8ccd0 })];
+    col(0, 5, -72, 130, 10, 2); col(-58, 5, 40, 2, 10, 230); col(58, 5, 40, 2, 10, 230); col(0, 5, 146, 130, 10, 2);
+    Object.assign(pts, { intel: [[-44, 72], [46, 12], [-46, -10], [46, 60]], hold: [0, -44], ride: [[4, 136, 0, 'quad']], med: [[46, 1], [0, 90], [-30, 30], [30, -40]] });
+  }
+  function orbitale() { // cité orbitale Hélios : avenues sous la verrière, tours éclairées
+    const T = [[-34, -20], [20, 34]]; for (const [x0, x1] of T) for (let z = -60; z < 140; z += 22) { const h = rnd(16, 46); tour((x0 + x1) / 2, z + 8, x1 - x0, 15, h, [0x3a4048, 0x46505a, 0x2e3440][rnd(3) | 0], [0x7fd8ff, 0xffb35a, 0xff6ad5][rnd(3) | 0]); }
+    for (const z of [-30, 30, 90]) for (const x of [-48, 48]) tour(x, z, 12, 20, rnd(10, 24), 0x40464e, 0x9fe8ff);
+    const S = ['HÉLIOS', 'TRANSIT', 'MARCHÉ', 'HOSPICE', 'ARCHIVES', 'DOCKS']; S.forEach((t, i) => text(t, 5, 1, ['#7fd8ff', '#ffb35a', '#ff6ad5'][i % 3], i % 2 ? 19.8 : -19.8, 5, -50 + i * 33, i % 2 ? -H : H));
+    for (let z = -60; z < 140; z += 16) { post(-12, z, 0x9fd8ff); post(12, z + 8, 0xffd090); } for (const [x, z] of [[-6, 100], [6, 70], [-6, 40], [6, 10], [-6, -20]]) barrier(x, z, H);
+    { const m = new THREE.Mesh(new THREE.SphereGeometry(190, 40, 16, 0, Math.PI * 2, 0, H * .9), new THREE.MeshBasicMaterial({ color: 0x8fd8ff, transparent: true, opacity: .05, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending, wireframe: true })); m.position.set(0, -30, 40); g.add(m); }
+    cellmod(36, 50, 104, 122, 'w', 1, { jail: 1, c: 0x6a7078, sign: 'DÉTENTION' }); pts.key = [0, 60]; pts.jailName = 'Bloc de détention'; pts.jailSay = 'On a le badge. Le bloc de détention, côté est.';
+    parked('van', -8, 128, 0); parked('jeep', 8, -40, H); wreck(-2, 50, .2); lz(0, 132, 7); crate(-6, 120, 1.1); crate(6, 20, 1.1); crate(-6, -40, 1.1); pts.huts = [hut(-44, 60, 9, 8, { door: 'e', c: 0x9aa0a6 })];
+    col(0, 5, -72, 120, 10, 2); col(-56, 5, 40, 2, 10, 230); col(56, 5, 40, 2, 10, 230); col(0, 5, 146, 120, 10, 2);
+    Object.assign(pts, { boss: [[0, -50], [0, 30], [0, 110], [0, 30]], ride: [[4, 136, 0, 'jeep'], [-5, 136, 0, 'moto']], med: [[-44, 61], [0, 90], [0, 10], [-10, -50]] });
+  }
+  function jungle() { // jungle de Verdance : arbres géants, plantes lumineuses, ruines khar
+    for (let i = 0; i < 34; i++) { const x = rnd(-56, 56), z = rnd(-70, 140); if (Math.abs(x) < 10 || Math.hypot(x, z + 46) < 20) continue; tree(x, z, rnd(20, 34), rnd(1.1, 2)); }
+    for (let i = 0; i < 140; i++) { const x = rnd(-58, 58), z = rnd(-76, 142); if (Math.abs(x) < 4) continue; shroom(x, z, rnd() < .6 ? 0x3fffd0 : 0xff5ad8); }
+    for (let i = 0; i < 30; i++) put('hab', new THREE.SphereGeometry(rnd(1, 2.4), 10, 6), M4(rnd(-56, 56), .2, rnd(-70, 140), 0, 0, 0, 1, .5, 1), new THREE.Color(0x2a5a2a).multiplyScalar(rnd(.6, 1.2)));
+    for (const [x, z, w, d, h] of [[-26, 20, 10, 3, 4], [24, 60, 3, 12, 5], [-30, 96, 12, 3, 3.5], [26, -10, 8, 3, 4.5], [-20, -30, 3, 10, 5]]) { B('alien', w, h, d, x, 0, z, { c: 0x6a5a52, hit: 1, s: 3 }); put('glow', new THREE.BoxGeometry(w * .8, .12, d + .02), M4(x, h * .7, z), 0xff5ad8); }
+    const x = 0, z = -46; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) beam('alien', V(x + a * 3, 0, z + b * 3), V(x, 26, z), .4, 0x4a3a40); put('glow', new THREE.SphereGeometry(.8, 12, 8), M4(x, 26.5, z), 0xff3020); cyl('alien', 3.6, 4.2, 1.4, x, 0, z, 0x3a2a32, 8); col(x, 6, z, 7, 12, 7); // relais khar
+    for (const [rx, rz] of [[-32, -56], [32, -60]]) { put('ruche', new THREE.SphereGeometry(5, 16, 10, 0, Math.PI * 2, 0, H * 1.1), M4(rx, -.6, rz), 0x6a4a3a); put('glow', new THREE.SphereGeometry(1.3, 12, 8), M4(rx, 4.2, rz), 0xff6a2a); col(rx, 2.5, rz, 8, 5, 8); }
+    lz(0, 128, 8); wreck(-6, 100, 1.1); for (const [xx, zz, r] of [[-10, 116, H], [12, 70, 0], [-12, 30, 0]]) container(xx, zz, r, 0x5a6a3a); crate(-6, 124, 1.1); crate(6, 20, 1.1); crate(-6, -26, 1.1); pts.huts = [hut(30, 110, 9, 8, { door: 'w', c: 0x6a7a5a })];
+    col(0, 5, -80, 130, 10, 2); col(-60, 5, 30, 2, 10, 230); col(60, 5, 30, 2, 10, 230); col(0, 5, 144, 130, 10, 2);
+    Object.assign(pts, { reach: [0, -40, 12], relays: [[-32, -56], [32, -60]], boss: [[0, -30], [-30, -40], [0, -64], [30, -40]], ride: [[4, 132, 0, 'quad'], [-4, 130, 0, 'moto']], med: [[30, 111], [0, 80], [-20, 40], [20, 0], [-10, -20]] });
+  }
+  function epave() { // épave du croiseur Atlas : coursives, hangar éventré, réacteurs
+    B('deck', 90, .06, 230, 0, 0, 30, { c: 0x6a7076, s: 3 });
+    for (const [x0, x1, z0, z1] of [[-46, -44, -80, 140], [44, 46, -80, 140]]) B('panel', x1 - x0, 14, z1 - z0, (x0 + x1) / 2, 0, (z0 + z1) / 2, { c: 0x4a5058, hit: 1, s: 3 });
+    for (const z of [100, 50, 0, -40]) { B('panel', 30, 9, 1.2, -29, 0, z, { c: 0x50565e, hit: 1, s: 3 }); B('panel', 30, 9, 1.2, 29, 0, z, { c: 0x50565e, hit: 1, s: 3 }); B('panel', 28, 2, 1.2, 0, 7, z, { c: 0x50565e }); put('glow', new THREE.BoxGeometry(12, .2, .3), M4(0, 6.8, z + .7), 0xff8a3a); }
+    for (let z = -70; z < 140; z += 8) { beam('panel', V(-44, 13, z), V(44, 13, z), .25, 0x3a3e44); if (rnd() < .5) put('glow', new THREE.BoxGeometry(3, .15, .5), M4(rnd(-30, 30), 12.6, z), 0xfff0d0); }
+    for (let i = 0; i < 26; i++) put('panel', new THREE.BoxGeometry(rnd(1, 4), rnd(.1, 1.4), rnd(1, 4)), M4(rnd(-40, 40), .1, rnd(-70, 140), rnd(-.4, .4), rnd(3), rnd(-.4, .4)), 0x2a2c30);
+    for (const [x, z] of [[-30, -20], [30, -24], [0, -56]]) { cyl('panel', 3, 3.4, 9, x, 0, z, 0x3a4048, 16); for (let k = 0; k < 4; k++) put('glow', new THREE.TorusGeometry(3.45, .12, 6, 28).rotateX(H), M4(x, 1.5 + k * 2, z), 0x5fd0ff); col(x, 4.5, z, 7, 9, 7); }
+    put('glow', new THREE.BoxGeometry(18, 3, .3), M4(0, 9, -76), 0x9fd8ff); text('PASSERELLE', 6, 1, '#9fd8ff', 0, 11.2, -75.6, 0); B('panel', 20, 1.4, 6, 0, 0, -70, { c: 0x4a5058, hit: 1 });
+    for (const [x, z, r] of [[-20, 120, 0], [22, 110, H], [-24, 70, H], [24, 30, 0], [-26, -6, 0]]) container(x, z, r, [0x8a4a2a, 0x2a5a8a][rnd(2) | 0]); for (const [x, z] of [[-5, 80], [6, 26], [-6, -10]]) barrier(x, z, 0); wreck(10, 80, .3); dropship(-24, 130, .4);
+    crate(-6, 124, 1.1); crate(6, 40, 1.1); crate(-6, -30, 1.1); pts.huts = [hut(-34, 26, 9, 8, { door: 'e', c: 0x8a9096 })];
+    col(0, 5, -80, 100, 10, 2); col(0, 5, 144, 100, 10, 2);
+    Object.assign(pts, { nodes: [[-30, -14], [30, -18], [0, -50]], reach: [0, -66, 7], ride: [[6, 132, 0, 'quad']], med: [[-34, 27], [0, 100], [20, 60], [-20, 10], [0, -40]] });
+  }
+  function volcan() { // monde volcanique Ignis : coulées de lave, basalte, forteresse khar
+    lava(-60, -14, 54, 64); lava(14, 60, 54, 64); lava(-60, -24, -8, 0); lava(24, 60, -8, 0); lava(-60, -7, 104, 114); lava(7, 60, 104, 114); B('panel', 14, .25, 12, 0, 0, 109, { c: 0x3a3634 }); for (const x of [-7, 7]) B('panel', .1, .08, 12, x, 1.05, 109, { c: 0xd9b22a });
+    for (let i = 0; i < 50; i++) { const x = rnd(-58, 58), z = rnd(-78, 140); if (Math.abs(x) < 12 || Math.abs(z - 59) < 9 || Math.abs(z + 4) < 8) continue; rock(x, z, rnd(1.5, 4.5), 0x2a2624, rnd(.8, 2.2)); }
+    for (const [x, z, s] of [[-74, 30, 18], [74, 70, 20], [-72, 120, 16], [74, -40, 18]]) { rock(x, z, s, 0x1e1a18, 2.6); put('glow', new THREE.ConeGeometry(s * .25, s * .4, 8), M4(x, s * 2.4, z), 0xff4a10); }
+    for (const [x0, x1] of [[-40, -10], [10, 40]]) { B('alien', x1 - x0, 12, 3, (x0 + x1) / 2, 0, -60, { c: 0x3a2a30, hit: 1, s: 3 }); } for (const x of [-40, -10, 10, 40]) { cyl('alien', 2.2, 2.8, 18, x, 0, -60, 0x3a2a32, 8); put('glow', new THREE.ConeGeometry(1.4, 4, 8), M4(x, 20, -60), 0xff3a8a); col(x, 9, -60, 5, 18, 5); }
+    portal(0, -66); for (const [x, z] of [[-16, -40], [16, -40]]) { cyl('alien', 1, 1.2, 3, x, 0, z, 0x4a3a40, 8); put('glow', new THREE.SphereGeometry(.9, 12, 8), M4(x, 3.6, z), 0xff3a8a); col(x, 1.5, z, 2.4, 3, 2.4); }
+    for (const [x, z, l, r] of [[-6, 80, 6, H], [6, 40, 6, H], [-8, 20, 6, 0], [8, -20, 6, 0]]) sandbags(x, z, l, r); wreck(-8, 130, .6); lz(0, 132, 8); crate(-6, 124, 1.1); crate(6, 30, 1.1); crate(-6, -28, 1.1); crate(10, -50, 1.1);
+    pts.huts = [hut(30, 100, 9, 8, { door: 'w', c: 0x4a4440 })];
+    col(0, 5, -82, 130, 10, 2); col(-62, 5, 30, 2, 10, 230); col(62, 5, 30, 2, 10, 230); col(0, 5, 144, 130, 10, 2);
+    Object.assign(pts, { boss: [[0, 90], [0, 40], [0, -20], [0, 40]], relays: [[-16, -40], [16, -40]], varga: [0, -52], rush: [[0, 108, 'le pont de basalte'], [0, 30, 'le camp'], [0, -36, 'la forteresse']], crates: [[-6, 124], [6, 30], [-6, -28], [10, -50]], ride: [[4, 136, 0, 'quad']], med: [[30, 101], [0, 80], [-20, 30], [20, -20], [0, -30]] });
+  }
+
 }
