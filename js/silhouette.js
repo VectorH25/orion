@@ -1,6 +1,7 @@
 // Corps construits d'après une planche de face, de profil et de dos : volume mesuré sur les trois vues,
 // texture projetée depuis la vue qui regarde chaque face, posé sur le squelette des troupes.
 import * as THREE from 'three';
+const bin = async u => { const t = atob((await import(u)).default), a = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) a[i] = t.charCodeAt(i); return a.buffer; };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
 export async function chargeSilhouette(n) {

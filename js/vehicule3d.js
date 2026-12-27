@@ -1,10 +1,11 @@
 // Véhicules modélisés d'après une planche de face, de profil, de dos et de dessus :
 // volume taillé dans les quatre silhouettes, texture projetée depuis la vue qui regarde chaque face.
 import * as THREE from 'three';
+const bin = async u => { const t = atob((await import(u)).default), a = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) a[i] = t.charCodeAt(i); return a.buffer; };
 export const VEH3 = {};
 async function charge(type, n) {
   try {
-    const [rb, rj] = await Promise.all([fetch(`img/v_${n}.bin`), fetch(`img/v_${n}.json`)]); if (!rb.ok || !rj.ok) return; const b = await rb.arrayBuffer(), S = await rj.json();
+    const rj = await fetch(`img/v_${n}.json`); if (!rj.ok) return; const S = await rj.json(), b = await bin(`./d_v_${n}.js`);
     const L = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, L)).trim()); let o = 4 + L;
     const P = new Float32Array(b.slice(o, o + h.nv * 12)); o += h.nv * 12; const N = new Int8Array(b.slice(o, o + h.nv * 3)); o += h.nv * 3; o += (4 - (h.nv * 3) % 4) % 4; const I = new Uint16Array(b.slice(o, o + h.ni * 2));
     const n3 = h.nv, pos = new Float32Array(n3 * 3), nr = new Float32Array(n3 * 3);
