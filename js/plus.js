@@ -1,5 +1,6 @@
 // Ressources de la banque d'images : matières, effets animés, classes khar et cinématiques.
 import * as THREE from 'three';
+import { habille, aKit } from './troupes.js';
 let low = false; try { low = localStorage.getItem('orion-q') === '0'; } catch (e) { }
 const TL = new THREE.TextureLoader(), cache = {};
 export function tex(n, color = true) { const k = n + color; if (cache[k]) return cache[k]; const t = cache[k] = TL.load(`img/${n}.webp`); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (color) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
@@ -70,6 +71,7 @@ function gearKhar(s, K) {
 const mats = {};
 export function setKind(s, i, stats = true) {
   const K = KINDS[i]; if (!K || s.ki === i) return s; s.ki = i; s.K = K; s.sc = K.sc; s.o.scale.setScalar(K.sc); s.name = K.n;
+  if (s.troupe && aKit('k_' + K.id)) { habille(s, 'k_' + K.id); if (stats) s.hp = s.max = K.hp; return s; }
   if (!mats[i]) { const t = TL.load(`img/khar_${K.id}.webp`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; mats[i] = new THREE.MeshStandardMaterial({ map: t, roughness: .8, metalness: .05, envMapIntensity: .65 }); }
   s.r.traverse(n => { if (n.isMesh && n.name === 'body_foe') n.material = mats[i]; }); try { gearKhar(s, K); } catch (e) { } if (stats) s.hp = s.max = K.hp; return s;
 }
