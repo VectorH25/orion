@@ -36,9 +36,10 @@ export const sfx = {
 };
 const PITCH = { Rook: [.72, 1.12], Nix: [1.25, 1.18], Vega: [1.0, 1.08] };
 const WHO = []; export const VOIX = {}; let vcur = null;
+fetch('voix/voix.json').then(r => r.ok ? r.json() : {}).then(m => { for (const [k, v] of Object.entries(m)) { VOIX[k] = v; const t = '*|' + k.split('|').slice(1).join('|'); if (!VOIX[t]) VOIX[t] = v; } }).catch(() => { });
 export function speak(who, text) {
-  if (S.mute || !S.voice) return; if (!WHO.includes(who)) WHO.push(who); const k = WHO.indexOf(who), clip = VOIX[text];
-  if (clip) { try { vcur?.pause(); const a = new Audio(clip); a.volume = .95; vcur = a; radio(0); a.onended = () => radio(1); a.play().catch(() => { }); return; } catch (e) { } }
+  if (S.mute || !S.voice) return; if (!WHO.includes(who)) WHO.push(who); const k = WHO.indexOf(who), clip = VOIX[who + '|' + text] || VOIX['*|' + text];
+  if (clip) { try { vcur?.pause(); const a = new Audio(clip); a.volume = .95; vcur = a; if (A && !S.mute) { try { const src = A.createMediaElementSource(a), hp = A.createBiquadFilter(), lp = A.createBiquadFilter(), g = A.createGain(); hp.type = 'highpass'; hp.frequency.value = 320; lp.type = 'lowpass'; lp.frequency.value = 3400; g.gain.value = 1.15; src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(out); } catch (e) { } } radio(0); a.onended = () => radio(1); a.play().catch(() => { }); return; } catch (e) { } }
   try { const sy = window.speechSynthesis; if (!sy) return; const vs = sy.getVoices().filter(v => v.lang.startsWith('fr')); if (!vs.length) return; const u = new SpeechSynthesisUtterance(text); u.lang = 'fr-FR'; u.voice = vs[k % vs.length]; [u.pitch, u.rate] = PITCH[who] || [[.72, 1.12], [1.25, 1.18], [1.0, 1.08]][k % 3]; u.volume = .85; u.onstart = () => radio(0); u.onend = () => radio(1); sy.speak(u); } catch (e) { }
 }
 
