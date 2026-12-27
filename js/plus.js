@@ -33,11 +33,45 @@ export const KINDS = [null,
   { id: 'snip', n: 'Tireur d’élite', hp: 75, sc: 1.02, sp: .9, dm: 4.2, ac: 1.5, cd: 2.3, b: 1, rg: 95 },
   { id: 'boucl', n: 'Porte-bouclier', hp: 150, sc: 1.06, sp: .85, dm: .9, ac: .85, cd: 1, b: 3, rg: 50, shield: 1 },
   { id: 'pretre', n: 'Prêtre', hp: 120, sc: 1.08, sp: .95, dm: .7, ac: .8, cd: 1.4, b: 2, rg: 50, heal: 1 }];
+
+// ---------- silhouettes khar : chaque classe porte son équipement, fixé aux os ----------
+const GL = { ecl: 0x30ffd0, brute: 0xff3a1c, snip: 0x8cff3a, boucl: 0x4aa8ff, pretre: 0xb46cff }, SHP = { ecl: [.9, 1, .9], brute: [1.2, 1, 1.16], snip: [.92, 1.05, .92], boucl: [1.06, 1, 1.06], pretre: [1, 1.02, 1] }, gm = {};
+function kitKhar(id) {
+  if (gm[id]) return gm[id]; const g = GL[id], A = new THREE.MeshStandardMaterial({ color: 0x24262c, roughness: .45, metalness: .7, envMapIntensity: .9 }), E = new THREE.MeshStandardMaterial({ color: g, emissive: g, emissiveIntensity: 1.6, roughness: .3 }), T = new THREE.MeshStandardMaterial({ color: new THREE.Color(0x18191c).lerp(new THREE.Color(g), .045), roughness: .95, side: 2 }), S = new THREE.MeshStandardMaterial({ color: g, emissive: g, emissiveIntensity: .7, transparent: true, opacity: .35, side: 2, depthWrite: false });
+  const P = []; // [os, géométrie, matière, x, y, z, rx, ry, rz, sx, sy, sz]
+  const B = (w, h, d) => new THREE.BoxGeometry(w, h, d), C = (r0, r1, h, n = 8) => new THREE.CylinderGeometry(r0, r1, h, n), K = (r, h, n = 6) => new THREE.ConeGeometry(r, h, n), Sp = (r, a = Math.PI) => new THREE.SphereGeometry(r, 14, 8, 0, Math.PI * 2, 0, a);
+  if (id === 'ecl') { // éclaireur : lames de crâne rabattues, propulseur dorsal
+    for (const s of [-1, 1]) { P.push(['Head', B(.022, .05, .4), A, s * .055, 1.76, -.15, .5, s * .15, 0]); P.push(['Head', B(.006, .01, .3), E, s * .066, 1.78, -.14, .5, s * .15, 0]); P.push(['Spine2', C(.05, .065, .24), A, s * .09, 1.32, -.25, .15, 0, 0]); P.push(['Spine2', C(.045, .045, .02), E, s * .09, 1.2, -.235, .15, 0, 0]); P.push(['Spine2', B(.02, .26, .16), A, s * .2, 1.45, -.24, 0, 0, s * -.5]); }
+    P.push(['Spine2', B(.26, .3, .12), A, 0, 1.4, -.19]); P.push(['Spine2', B(.16, .02, .02), E, 0, 1.47, -.135]); P.push(['LeftForeArm', B(.2, .012, .05), E, -.62, 1.46, .05, 0, 0, 0]);
+  } else if (id === 'brute') { // brute : énormes épaulières à pointes, bosse blindée, cornes
+    for (const s of [-1, 1]) { P.push([s < 0 ? 'LeftArm' : 'RightArm', Sp(.15, 1.7), A, s * .27, 1.5, .03, 0, 0, s * -.35, 1.15, .8, 1.05]); P.push([s < 0 ? 'LeftArm' : 'RightArm', K(.035, .16), A, s * .33, 1.63, .03, 0, 0, s * -.6]); P.push([s < 0 ? 'LeftArm' : 'RightArm', K(.03, .13), A, s * .26, 1.66, -.04, -.3, 0, s * -.2]); P.push([s < 0 ? 'LeftArm' : 'RightArm', B(.16, .015, .02), E, s * .28, 1.44, .17, 0, 0, s * -.35]); P.push(['Head', K(.03, .15), A, s * .07, 1.76, .02, -.5, 0, s * -.5]); }
+    P.push(['Spine2', B(.4, .32, .16), A, 0, 1.4, -.19, -.15]); for (const x of [-.11, 0, .11]) P.push(['Spine2', K(.035, .16), A, x, 1.55, -.24, -.7]); P.push(['Spine1', B(.34, .22, .06), A, 0, 1.27, .15]); P.push(['Spine1', B(.24, .018, .02), E, 0, 1.3, .185]);
+    P.push(['RightForeArm', C(.075, .085, .26, 10), A, .58, 1.48, .06, 0, 0, Math.PI / 2]); P.push(['RightForeArm', C(.05, .05, .02, 10), E, .715, 1.48, .06, 0, 0, Math.PI / 2]);
+  } else if (id === 'snip') { // tireur d'élite : capuche, cape, lunette lumineuse, antenne
+    P.push(['Head', Sp(.135, 1.9), T, 0, 1.66, -.02, -.25, 0, 0, 1, 1.15, 1.15]); P.push(['Head', C(.022, .028, .07, 10), A, .055, 1.67, .12, Math.PI / 2, 0, 0]); P.push(['Head', C(.019, .019, .01, 10), E, .055, 1.67, .158, Math.PI / 2, 0, 0]); P.push(['Head', C(.004, .006, .34, 4), A, -.07, 1.88, -.08, -.2, 0, .1]); P.push(['Head', Sp(.012), E, -.04, 2.04, -.115]);
+    P.push(['Spine2', B(.44, .7, .012), T, 0, 1.13, -.2, .12]); P.push(['Spine2', B(.48, .07, .2), T, 0, 1.49, -.06]);
+  } else if (id === 'boucl') { // porte-bouclier : plastron lourd, bouclier d'énergie au bras
+    P.push(['Spine2', B(.38, .3, .07), A, 0, 1.38, .15]); P.push(['Spine2', C(.13, .16, .08, 10), A, 0, 1.53, .04]); P.push(['Spine2', B(.2, .02, .02), E, 0, 1.34, .19]);
+    P.push(['Spine2', B(.5, .8, .03), S, -.22, 1.2, .36, 0, .25, 0]); for (const y of [.81, 1.59]) P.push(['Spine2', B(.5, .025, .04), E, -.22, y, .36, 0, .25, 0]); for (const k of [-1, 1]) P.push(['Spine2', B(.025, .8, .04), E, -.22 + k * .242, 1.2, .36 - k * .062, 0, .25, 0]);
+  } else if (id === 'pretre') { // prêtre : auréole, crête en éventail, tabards, amulette
+    P.push(['Head', new THREE.TorusGeometry(.2, .012, 6, 28), E, 0, 1.76, -.17]); for (const [x, rz, h] of [[0, 0, .26], [-.06, .35, .2], [.06, -.35, .2]]) P.push(['Head', B(.012, h, .07), A, x, 1.76 + h / 2 - .06, -.03, -.25, 0, rz]);
+    P.push(['Hips', B(.3, .52, .012), T, 0, .76, .17, -.08]); P.push(['Hips', B(.34, .56, .012), T, 0, .74, -.17, .08]); P.push(['Hips', B(.3, .02, .016), E, 0, .52, .19, -.08]);
+    P.push(['Spine2', Sp(.04), E, 0, 1.38, .17]); P.push(['Spine2', B(.5, .06, .26), T, 0, 1.5, .02]);
+  }
+  return gm[id] = { P };
+}
+function gearKhar(s, K) {
+  s.r.children.filter(n => n.name === 'kg').forEach(n => s.r.remove(n)); (s.kg || []).forEach(n => n.parent?.remove(n)); s.kg = []; const sh = SHP[K.id] || [1, 1, 1]; s.r.scale.set(sh[0], sh[1], sh[2]);
+  let body; s.r.traverse(n => { if (n.name === 'body_foe') body = n; }); if (!body) return; const sk = body.skeleton, bones = {}; for (const b of sk.bones) bones[b.name.replace('mixamorig', '')] = b;
+  const save = sk.bones.map(b => [b.position.clone(), b.quaternion.clone(), b.scale.clone()]), sc = s.r.scale.clone(); s.r.scale.set(1, 1, 1); sk.pose(); s.r.updateMatrixWorld(true);
+  for (const [os, g, m, x, y, z, rx = 0, ry = 0, rz = 0, a = 1, b = 1, c = 1] of kitKhar(K.id).P) { const bn = bones[os]; if (!bn) continue; const q = new THREE.Mesh(g, m); q.position.set(x, y, z); q.rotation.set(rx, ry, rz); q.scale.set(a, b, c); q.castShadow = m.transparent ? false : true; q.name = 'kg'; s.r.add(q); q.updateMatrixWorld(true); bn.attach(q); s.kg.push(q); }
+  sk.bones.forEach((b, i) => { b.position.copy(save[i][0]); b.quaternion.copy(save[i][1]); b.scale.copy(save[i][2]); }); s.r.scale.copy(sc); s.r.updateMatrixWorld(true);
+}
 const mats = {};
 export function setKind(s, i, stats = true) {
   const K = KINDS[i]; if (!K || s.ki === i) return s; s.ki = i; s.K = K; s.sc = K.sc; s.o.scale.setScalar(K.sc); s.name = K.n;
   if (!mats[i]) { const t = TL.load(`img/khar_${K.id}.webp`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; mats[i] = new THREE.MeshStandardMaterial({ map: t, roughness: .8, metalness: .05, envMapIntensity: .65 }); }
-  s.r.traverse(n => { if (n.isMesh && n.name === 'body_foe') n.material = mats[i]; }); if (stats) s.hp = s.max = K.hp; return s;
+  s.r.traverse(n => { if (n.isMesh && n.name === 'body_foe') n.material = mats[i]; }); try { gearKhar(s, K); } catch (e) { } if (stats) s.hp = s.max = K.hp; return s;
 }
 // tirage : les classes arrivent peu à peu, avec un plafond de chacune en même temps
 export function pickKind(level, foes) {
