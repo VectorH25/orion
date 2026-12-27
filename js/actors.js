@@ -68,8 +68,16 @@ export class Soldier {
     const c = this.crouch, k = this.sc || 1, by = this.p.y + (1.3 * k - c * .42), T = [[this.p.y + 1.67 * k - c * .46, .17 * k, 1], [by, .29 * k, 0], [by - .32 * k, .27 * k, 0], [this.p.y + .5 * k, .22 * k, 0]]; let best = null;
     for (const [y, r, head] of T) { const lx = this.p.x - o.x, ly = y - o.y, lz = this.p.z - o.z, tc = lx * d.x + ly * d.y + lz * d.z; if (tc < 0) continue; const q = lx * lx + ly * ly + lz * lz - tc * tc; if (q > r * r) continue; const t = tc - Math.sqrt(r * r - q); if (t < max && (!best || t < best.t - .05)) best = { t, head, s: this }; } return best;
   }
+  react(sx, sz, dm, head) { // réaction à un impact : clip de coup du bon côté, tête rejetée, poussée si explosion
+    const f = Math.sin(this.yaw), c = Math.cos(this.yaw); let side = Math.random() < .5 ? 1 : -1;
+    if (sx === sx) { const dx = sx - this.p.x, dz = sz - this.p.z, L = Math.hypot(dx, dz) || 1; side = (-c * dx + f * dz) / L > 0 ? 1 : -1; const push = head === 'x' ? (this.hp > 0 ? 3 : 0) : this.hp <= 0 ? 1.3 : .35; this.kbx = -dx / L * push; this.kbz = -dz / L * push; }
+    this.hitClip = side > 0 ? 'coup_d' : 'coup_g'; this.hitT = 0; this.hitP = Math.min(2.6, .9 + dm / 40 + (this.hp <= 0 ? 1 : 0)); if (head === true) this.hs = 1;
+  }
   pose(dt) {
-    const k = q => 1 - Math.exp(-dt * q), B = this.B; this.crouch += (this.wantC - this.crouch) * k(9); const dy = Math.atan2(Math.sin(this.face - this.yaw), Math.cos(this.face - this.yaw)); this.yaw += dy * k(9); this.kick *= Math.exp(-dt * 14); this.sv += (this.v - this.sv) * k(10);
+    const k = q => 1 - Math.exp(-dt * q), B = this.B;
+    if (this.hitT !== undefined && this.hitT < 1.5) { this.hitT += dt; const u = this.hitT / .72; this.hitW = (u < .1 ? u / .1 : Math.max(0, 1 - (u - .1) / .9)) * (this.hitP || 1) * (this.dead ? (u < .6 ? 1.4 : Math.max(0, 1.4 - (u - .6) * 3)) : 1); } else this.hitW = 0;
+    if (this.kbx) { const e = Math.exp(-dt * 7); this.p.x += this.kbx * dt; this.p.z += this.kbz * dt; this.kbx *= e; this.kbz *= e; if (Math.abs(this.kbx) + Math.abs(this.kbz) < .05) this.kbx = this.kbz = 0; }
+    this.hs = (this.hs || 0) * Math.exp(-dt * 5); this.crouch += (this.wantC - this.crouch) * k(9); const dy = Math.atan2(Math.sin(this.face - this.yaw), Math.cos(this.face - this.yaw)); this.yaw += dy * k(9); this.kick *= Math.exp(-dt * 14); this.sv += (this.v - this.sv) * k(10);
     const out = this.dead || this.down; this.fall = out ? Math.min(1, this.fall + dt * 1.7) : Math.max(0, this.fall - dt * 1.6); const aim = !out && !this.run && this.see > .15 ? 1 : 0; this.up += (aim - this.up) * k(8);
     // mélange des animations capturées selon la vitesse réelle
     const v = this.sv, run = THREE.MathUtils.smoothstep(v, 2.7, 4.2), mv = Math.min(1, v / .9), rw = this.runW = run * mv * (1 - this.crouch), back = this.v > .3 && Math.cos((this.dir ?? this.yaw) - this.yaw) < -.2 ? -1 : 1; this.act.Idle.setEffectiveWeight(1 - mv); this.act.Walk.setEffectiveWeight(mv * (1 - run)); this.act.Run.setEffectiveWeight(mv * run); this.act.Walk.timeScale = back * Math.max(.6, v / 1.75); this.act.Run.timeScale = Math.max(.7, v / 5);
@@ -86,7 +94,7 @@ export class Soldier {
     this.flinch = Math.max(0, (this.flinch || 0) - dt * 4); if (this.flinch) { spin(B.Spine1, Q.setFromAxisAngle(RT, this.flinch * .35)); spin(B.Head, Q.setFromAxisAngle(RT, this.flinch * .25)); }
     if (this.unarmed) { this.gun.visible = false; if (this.crouch > .5) { spin(B.Head, Q.setFromAxisAngle(RT, .35)); } this.o.updateMatrixWorld(true); return; }
     // buste tourné et penché dans l'axe du tir
-    const up = this.up, pt = this.pitch * up; spin(B.Spine, Q.setFromAxisAngle(RT, -.05 - .10 * up - this.crouch * .16 - .19 * rw - .05 * mv * (1 - run))); spin(B.Spine1, Q.setFromAxisAngle(UP, -.30 * up)); spin(B.Spine2, Q.setFromAxisAngle(RT, pt * .5)); spin(B.Neck, Q.setFromAxisAngle(UP, .24 * up)); spin(B.Head, Q.setFromAxisAngle(RT, pt * .4 + this.crouch * .1 + .13 * rw));
+    const up = this.up, pt = this.pitch * up; spin(B.Spine, Q.setFromAxisAngle(RT, -.05 - .10 * up - this.crouch * .16 - .19 * rw - .05 * mv * (1 - run))); spin(B.Spine1, Q.setFromAxisAngle(UP, -.30 * up)); spin(B.Spine2, Q.setFromAxisAngle(RT, pt * .5)); spin(B.Neck, Q.setFromAxisAngle(UP, .24 * up)); spin(B.Head, Q.setFromAxisAngle(RT, pt * .4 + this.crouch * .1 + .13 * rw - .75 * this.hs));
     // fusil à l'épaule ou en position basse, puis mains ramenées dessus
     const sh = wpos(B.RightArm, V()), pos = sh.addScaledVector(RT, -.055 - .05 * (1 - up)).addScaledVector(F, .075 + .05 * (1 - up) - this.kick * .035).addScaledVector(UP, .015 - .17 * (1 - up)); this.gun.position.copy(this.o.worldToLocal(pos)); this.gun.rotation.set(-pt + (1 - up) * .5 - this.kick * .03, (1 - up) * .62, 0); this.gun.updateWorldMatrix(false, false);
     const gm = this.gun.matrixWorld, hr = V(-.022, -.105, .185).applyMatrix4(gm), hl = V(.018, -.075, .47).applyMatrix4(gm), gz = V(0, 0, 1).transformDirection(gm), gx = V(1, 0, 0).transformDirection(gm), gy = V(0, 1, 0).transformDirection(gm);
