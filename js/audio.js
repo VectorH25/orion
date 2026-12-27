@@ -35,6 +35,43 @@ export const sfx = {
   pick() { tone('triangle', 520, 780, .1, .22); tone('triangle', 780, 1170, .14, .2, .1); }, win() { [392, 494, 587, 784].forEach((f, i) => tone('triangle', f, f, .6, .14, i * .16)); }, shutter() { for (let i = 0; i < 22; i++) burst('bandpass', 700 + Math.random() * 500, 400, .07, .28, -.2, .4, i * .09); }
 };
 const PITCH = { Rook: [.72, 1.12], Nix: [1.25, 1.18], Vega: [1.0, 1.08] };
+const WHO = []; export const VOIX = {}; let vcur = null;
 export function speak(who, text) {
-  if (S.mute || !S.voice) return; try { const s = window.speechSynthesis; if (!s) return; const v = s.getVoices().filter(v => v.lang.startsWith('fr')); if (!v.length) return; const u = new SpeechSynthesisUtterance(text); u.lang = 'fr-FR'; u.voice = v[{ Rook: 0, Nix: 1, Vega: 2 }[who] % v.length]; [u.pitch, u.rate] = PITCH[who]; u.volume = .85; s.speak(u); } catch (e) { }
+  if (S.mute || !S.voice) return; if (!WHO.includes(who)) WHO.push(who); const k = WHO.indexOf(who), clip = VOIX[text];
+  if (clip) { try { vcur?.pause(); const a = new Audio(clip); a.volume = .95; vcur = a; radio(0); a.onended = () => radio(1); a.play().catch(() => { }); return; } catch (e) { } }
+  try { const sy = window.speechSynthesis; if (!sy) return; const vs = sy.getVoices().filter(v => v.lang.startsWith('fr')); if (!vs.length) return; const u = new SpeechSynthesisUtterance(text); u.lang = 'fr-FR'; u.voice = vs[k % vs.length]; [u.pitch, u.rate] = PITCH[who] || [[.72, 1.12], [1.25, 1.18], [1.0, 1.08]][k % 3]; u.volume = .85; u.onstart = () => radio(0); u.onend = () => radio(1); sy.speak(u); } catch (e) { }
 }
+
+// ===== musique générée en direct : une couleur par lieu, plus dense au combat =====
+const STY = { // racine (Hz), gamme (demi-tons), tempo, timbre du nappage, couleur des percussions
+  jura: [73.4, [0, 2, 3, 5, 7, 8, 10], 84, 'sawtooth', .7], ville: [82.4, [0, 2, 3, 5, 7, 8, 11], 92, 'sawtooth', .8], nuit: [69.3, [0, 1, 3, 5, 7, 8, 10], 76, 'triangle', .6],
+  sud: [77.8, [0, 1, 4, 5, 7, 8, 10], 96, 'sawtooth', .9], port: [87.3, [0, 2, 3, 5, 7, 9, 10], 100, 'square', .8], metro: [65.4, [0, 2, 3, 5, 7, 8, 10], 112, 'square', 1], est: [73.4, [0, 2, 3, 6, 7, 8, 11], 80, 'sawtooth', .7], kyo: [92.5, [0, 2, 3, 7, 8], 88, 'triangle', .6],
+  froid: [61.7, [0, 2, 3, 5, 7, 8, 10], 70, 'sine', .4], ocean: [69.3, [0, 2, 4, 7, 9], 86, 'triangle', .6], cite: [65.4, [0, 3, 5, 7, 10], 118, 'square', 1], jungle: [77.8, [0, 2, 3, 7, 9], 98, 'triangle', .9], epave: [55, [0, 1, 3, 6, 7, 8], 74, 'sawtooth', .5], forge: [58.3, [0, 1, 3, 5, 6, 8, 10], 104, 'sawtooth', 1.1] };
+let M = null;
+export function musique(style) { if (!A) return; const st = STY[style] || STY.ville; if (M && M.style === style) return; if (M) { const m0 = M; m0.bus.gain.setTargetAtTime(0, A.currentTime, .8); setTimeout(() => { clearInterval(m0.iv); m0.bus.disconnect(); }, 4000); }
+  const bus = A.createGain(); bus.gain.value = 0; bus.gain.setTargetAtTime(.5, A.currentTime + .2, 1.5); bus.connect(out); const lp = A.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.connect(bus); const send = A.createGain(); send.gain.value = .35; lp.connect(send); send.connect(rev);
+  const m = M = { style, bus, lp, it: .2, itT: .2, step: 0, next: A.currentTime + .1, bar: 0, chord: 0 }; const [root, sc, bpm, wav, perc] = st, sp = 60 / bpm / 4, f = d => root * Math.pow(2, (sc[((d % sc.length) + sc.length) % sc.length] + 12 * Math.floor(d / sc.length)) / 12);
+  const note = (type, fr, t, len, g, dest = lp, det = 0) => { const o = A.createOscillator(), v = A.createGain(); o.type = type; o.frequency.value = fr; o.detune.value = det; v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g, t + Math.min(.08, len * .3)); v.gain.exponentialRampToValueAtTime(.0005, t + len); o.connect(v); v.connect(dest); o.start(t); o.stop(t + len + .05); };
+  const hit = (fq, q, t, len, g, type = 'bandpass') => { const s = A.createBufferSource(); s.buffer = noise; const b = A.createBiquadFilter(); b.type = type; b.frequency.value = fq; b.Q.value = q; const v = A.createGain(); v.gain.setValueAtTime(g, t); v.gain.exponentialRampToValueAtTime(.0005, t + len); s.connect(b); b.connect(v); v.connect(bus); s.start(t, Math.random()); s.stop(t + len + .02); };
+  const kick = (t, g) => { const o = A.createOscillator(), v = A.createGain(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(42, t + .18); v.gain.setValueAtTime(g, t); v.gain.exponentialRampToValueAtTime(.0005, t + .3); o.connect(v); v.connect(bus); o.start(t); o.stop(t + .32); };
+  const PROG = [[0, 2, 4], [5, 7, 9], [3, 5, 7], [4, 6, 8]];
+  m.iv = setInterval(() => { if (!A || A.state !== 'running') return; m.it += (m.itT - m.it) * .04; const I = m.it; m.lp.frequency.setTargetAtTime(500 + I * 2600, A.currentTime, .4);
+    while (m.next < A.currentTime + .25) { const t = m.next, s = m.step % 16; if (s === 0) { m.chord = PROG[m.bar % 4]; m.bar++; for (const d of m.chord) { note(wav, f(d + 7), t, sp * 16 * 1.05, .05, lp, -7); note(wav, f(d + 7), t, sp * 16 * 1.05, .05, lp, 7); } note('sine', f(m.chord[0]) / 2, t, sp * 16, .18); }
+      if (I > .35 && s % 4 === 0) note('triangle', f(m.chord[0]), t, sp * 3, .12 * I);
+      if (I > .5 && s % 2 === 1) note(wav === 'sine' ? 'triangle' : 'square', f(m.chord[(s >> 1) % 3] + 14), t, sp * 1.6, .03 + .04 * (I - .5));
+      if (I > .45) { if (s === 0 || s === 8 || (I > .8 && s === 11)) kick(t, .55 * perc * I); if (s === 4 || s === 12) hit(1800, .7, t, .18, .3 * perc * I); if (I > .65) hit(7000, 1, t, .05, .06 * perc * (s % 2 ? .5 : 1), 'highpass'); }
+      else if (s === 0 && m.bar % 2 === 0) hit(140, 3, t, 1.2, .25 * perc);
+      m.step++; m.next += sp; } }, 90);
+}
+export function intensite(v) { if (M) M.itT = Math.max(0, Math.min(1, v)); }
+export function silenceMusique() { if (M) { const m0 = M; M = null; m0.bus.gain.setTargetAtTime(0, A.currentTime, .6); setTimeout(() => { clearInterval(m0.iv); m0.bus.disconnect(); }, 3000); } }
+
+// ===== ambiances par lieu : vent, foule, houle, insectes, grondement, ventilation =====
+let AMB = [];
+export function decor(kind) { if (!A) return; for (const g of AMB) { g.gain.setTargetAtTime(0, A.currentTime, .5); setTimeout(() => g.disconnect(), 3000); } AMB = [];
+  const bed = (type, fq, q, g, lfo = 0, lr = .1) => { const v = (() => { const sN = A.createBufferSource(); sN.buffer = noise; sN.loop = true; const bq = A.createBiquadFilter(); bq.type = type; bq.frequency.value = fq; bq.Q.value = q; const vg = A.createGain(); vg.gain.value = 0; sN.connect(bq); bq.connect(vg); vg.connect(out); sN.start(0, Math.random()); return vg; })(); v.gain.setTargetAtTime(g, A.currentTime + .1, 1); if (lfo) { const o = A.createOscillator(), og = A.createGain(); o.frequency.value = lr; og.gain.value = g * lfo; o.connect(og); og.connect(v.gain); o.start(); } AMB.push(v); return v; };
+  const K = { ville: [['bandpass', 420, .6, .05, .3, .07], ['lowpass', 120, .7, .05]], foule: [['bandpass', 650, .9, .06, .4, .13], ['bandpass', 1600, 1.5, .02, .6, .3], ['lowpass', 110, .7, .05]], vent: [['bandpass', 500, .5, .07, .7, .09], ['highpass', 3000, .3, .015, .8, .05]], houle: [['lowpass', 380, .6, .12, .8, .12], ['highpass', 2500, .4, .02, .9, .12]], insectes: [['bandpass', 4200, 9, .025, .8, 3.1], ['bandpass', 5600, 12, .015, .9, 4.7], ['lowpass', 300, .5, .04, .3, .05]], forge: [['lowpass', 70, .8, .16, .4, .08], ['bandpass', 900, .5, .03, .6, .2]], ventil: [['lowpass', 160, 2, .08, .2, .3], ['bandpass', 2200, 6, .01, .5, .5]], neige: [['bandpass', 800, .4, .05, .7, .06], ['highpass', 5000, .3, .02, .6, .04]] }[kind] || [];
+  for (const a of K) bed(...a); }
+
+// ===== effet radio autour des voix : déclic, souffle, fin de transmission =====
+const radio = (end) => { if (!A || S.mute) return; const t = A.currentTime, s = A.createBufferSource(); s.buffer = noise; const b = A.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = end ? 1800 : 2600; b.Q.value = 1.2; const v = A.createGain(); v.gain.setValueAtTime(.09, t); v.gain.exponentialRampToValueAtTime(.001, t + (end ? .22 : .12)); s.connect(b); b.connect(v); v.connect(out); s.start(t, Math.random()); s.stop(t + .3); const o = A.createOscillator(), g = A.createGain(); o.type = 'square'; o.frequency.value = end ? 1400 : 2200; g.gain.setValueAtTime(.025, t); g.gain.exponentialRampToValueAtTime(.001, t + .05); o.connect(g); g.connect(out); o.start(t); o.stop(t + .06); };
