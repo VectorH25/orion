@@ -1,6 +1,8 @@
 // Véhicules à conduire (blindé à tourelle, tout-terrain) et blindé ennemi. Modèles inventés.
 import * as THREE from 'three';
 import { rbox, merge, M4, pushOut, boxes } from './world.js';
+import { VEH3, pret3d } from './vehicule3d.js';
+export const vehPrets = pret3d({ foe: 'marcheur', quad: 'quad' });
 import { buildShip, shipTurret, SHIP_H, HOVER_Y, TUR_POS } from './ships.js';
 const H = Math.PI / 2, V = (x, y, z) => new THREE.Vector3(x, y, z);
 const HOVER = new Set(['jeep', 'sedan', 'moto', 'quad', 'pick', 'van']);
@@ -71,6 +73,7 @@ export class Vehicle {
     const xs = t.wx || (type === 'jeep' ? [1.35, -1.3] : [t.L / 2 - 1, -t.L / 2 + .95]), zs = t.wz ?? t.W / 2 - .12; for (const wx of xs) for (const s of [-1, 1]) { const w = new THREE.Group(), m = new THREE.Mesh(wg, wm), hb = new THREE.Mesh(hub, hm); m.castShadow = true; w.add(m, hb); w.position.set(wx, wr, s * zs); w.front = wx > 0; this.o.add(w); this.wh.push(w); }
     if (this.ship) this.wh.forEach(w => w.visible = false);
     if (t.turret && this.ship) { this.tur = shipTurret(type); this.tur.position.set(TUR_POS[type][0], TUR_POS[type][1], 0); this.o.add(this.tur); } else if (t.turret) { this.tur = turret(type, c); this.tur.position.set(type === 'pick' ? -1.5 : -.35, type === 'foe' ? 2.42 : type === 'pick' ? 1.1 : 2.2, 0); this.o.add(this.tur); }
+    const M3 = VEH3[type]; if (M3) { this.body.visible = false; this.wh.forEach(w => w.visible = false); if (this.tur) this.tur.traverse(q => { if (q.isMesh) q.visible = false; }); const m3 = new THREE.Mesh(M3.g, M3.m); m3.castShadow = m3.receiveShadow = true; m3.scale.setScalar(t.L); this.o.add(m3); this.body3 = m3; }
     this.box = { x0: 0, x1: 0, y0: 0, y1: 0, z0: 0, z1: 0 }; boxes.push(this.box); this.sync(); this.pose(); scene.add(this.o);
   }
   get fwd() { return V(Math.cos(this.yaw), 0, -Math.sin(this.yaw)); }
@@ -88,7 +91,7 @@ export class Vehicle {
   pose() { this.o.position.set(this.p.x, this.p.y, this.p.z); this.o.rotation.set(this.roll, this.yaw, this.pitch, 'YXZ'); for (const w of this.wh) { w.rotation.set(0, w.front ? this.st * .45 : 0, -this.wheel, 'YXZ'); } if (this.tur) { this.tur.rotation.y = this.ty - this.yaw; this.tur.gun.rotation.z = this.tp; } if (this.ship && !this.dead) { const tt = performance.now() / 1000 + this.bob; if (this.hy) this.body.position.y = this.hy + Math.sin(tt * 1.7) * .06; if (this.body.legs) for (const l of this.body.legs) { const a = this.wheel * .9 + l.ph; l.rotation.set(Math.sin(a) * .35 * (l.position.z > 0 ? 1 : -1), 0, Math.cos(a) * .3); } } }
   aim(yaw, pitch, dt) { const d = Math.atan2(Math.sin(yaw - this.ty), Math.cos(yaw - this.ty)); this.ty += Math.sign(d) * Math.min(Math.abs(d), dt * (this.type === 'foe' ? 1.1 : 6)); this.tp += (Math.max(-.2, Math.min(.5, pitch)) - this.tp) * Math.min(1, dt * 6); }
   muzzle(o) { this.o.updateMatrixWorld(true); return o.set(this.tur.tip, 0, 0).applyMatrix4(this.tur.gun.matrixWorld); }
-  wreck() { this.dead = 1; this.sp = 0; this.body.traverse(m => { if (m.isMesh && m.material !== glass) { m.material = m.material.clone(); m.material.color?.setScalar(.12); if (m.material.vertexColors) m.material.color.setScalar(.12); } }); if (this.tur) { this.tur.rotation.z = .4; this.tur.position.y += .2; } this.sync(); }
+  wreck() { this.dead = 1; this.sp = 0; if (this.body3) { this.body3.material = this.body3.material.clone(); this.body3.material.onBeforeCompile = VEH3[this.type].m.onBeforeCompile; this.body3.material.color.setScalar(.15); } this.body.traverse(m => { if (m.isMesh && m.material !== glass) { m.material = m.material.clone(); m.material.color?.setScalar(.12); if (m.material.vertexColors) m.material.color.setScalar(.12); } }); if (this.tur) { this.tur.rotation.z = .4; this.tur.position.y += .2; } this.sync(); }
   hide() { this.box.y0 = this.box.y1 = -1e5; }
   remove() { this.scene.remove(this.o); const i = boxes.indexOf(this.box); if (i >= 0) boxes.splice(i, 1); }
 }

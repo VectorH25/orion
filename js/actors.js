@@ -16,7 +16,7 @@ const ball = (r, sx, sy, sz, x, y, z) => { const g = new THREE.SphereGeometry(r,
 // ---------- soldats Mixamo : maillage, squelette et mouvements capturés ----------
 let kit = null;
 export async function loadSoldiers() { let low = false; try { low = localStorage.getItem('orion-q') === '0'; } catch (e) { }
-  await chargeTroupes(['colon', 'k_base', 'k_ecl', 'k_brute', 'k_snip', 'k_boucl', 'k_pretre'], low).catch(e => console.warn('troupes', e));
+  await chargeTroupes(['colon', 'k_base', 'k_ecl', 'k_brute', 'k_snip', 'k_boucl', 'k_pretre'], low).catch(e => console.warn('troupes', e)); await import('./vehicles.js').then(m => m.vehPrets).catch(() => { });
   const tl = new THREE.TextureLoader(), tex = (u, c) => new Promise((ok, no) => tl.load(u, t => { t.flipY = false; if (c) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.wrapS = t.wrapT = THREE.RepeatWrapping; ok(t); }, undefined, no));
   const raw = atob(SOLDIER.glb), buf = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) buf[i] = raw.charCodeAt(i);
   const [g, foe, foe2, ally, nrm, rm] = await Promise.all([new Promise((ok, no) => new GLTFLoader().parse(buf.buffer, '', ok, no)), tex(SOLDIER.foe, 1), tex(SOLDIER.foe2, 1), tex(SOLDIER.ally, 1), tex(SOLDIER.nrm), tex(SOLDIER.rm)]);
