@@ -2,7 +2,15 @@
 // la carcasse classique est remplacée par une coque profilée, des bobines lumineuses, une chambre d'énergie et un émetteur.
 import * as THREE from 'three';
 
+import { chargeMaillage } from './silhouette.js';
 const H = Math.PI / 2;
+// fusils modélisés d'après les planches Gemini (profil + dessus) : longueur 0,9 m, crosse en z=0, bouche en z=0,9, canon à y=0,03
+export const ARMES = {};
+export async function chargeArmes() {
+  for (const n of ['colon', 'khar']) { const M = await chargeMaillage('arme_' + n); if (!M) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(M.P, 3)); const nn = new Float32Array(M.N.length); for (let i = 0; i < nn.length; i++) nn[i] = M.N[i] / 127; g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setAttribute('uv', new THREE.BufferAttribute(M.UV, 2)); g.setIndex(new THREE.BufferAttribute(M.I, 1));
+    const e = await new THREE.TextureLoader().loadAsync(`img/m_arme_${n}_e.jpg`).catch(() => null); if (e) e.colorSpace = THREE.SRGBColorSpace;
+    ARMES[n] = { g, m: new THREE.MeshStandardMaterial({ map: M.tex, roughness: n === 'khar' ? .55 : .38, metalness: n === 'khar' ? .1 : .45, envMapIntensity: 1.1, emissive: e ? 0xffffff : 0, emissiveMap: e, emissiveIntensity: 2.2 }) }; }
+}
 // famille de silhouette par arme
 const KIND = { fa: 'rifle', fl: 'heavy', pm: 'smg', pc: 'smg', fp: 'sniper', fs: 'sniper', pp: 'spread', pa: 'spread', ml: 'heavy', pi: 'pistol', lg: 'orb', lr: 'tube', rv: 'pistol', bp: 'smg', fr: 'rifle', am: 'sniper', mn: 'gatling', lf: 'flame' };
 const GLOW = { rifle: 0x48c0ff, heavy: 0x6a8cff, smg: 0x40e0ff, sniper: 0xb070ff, spread: 0x50ff90, pistol: 0x48c0ff, orb: 0xff40d0, tube: 0xff7a30, gatling: 0x40e0ff, flame: 0xff6a20 };
@@ -28,6 +36,8 @@ export function plasmaGun(id, c) {
   const kind = KIND[id] || 'rifle', col = GLOW[kind], r = SIZE[kind], m = mats(), gm = glowMat(col), sg = softGlow(col);
   const body = c.grp.children[0]; body.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(body);
   const z0 = Math.min(bb.max.z, kind === 'pistol' ? .09 : .3), z1 = Math.max(bb.min.z, (c.mz ?? -.6) + .02), L = z0 - z1, y0 = .012;
+  if (kind === 'rifle' && ARMES.colon) { // le fusil plasma colon modélisé remplace la coque procédurale
+    body.visible = false; c.mag.visible = false; const k = (z0 + .08 - z1) / .9, o = new THREE.Mesh(ARMES.colon.g, ARMES.colon.m); o.scale.setScalar(k); o.rotation.y = Math.PI; o.position.set(0, y0 - .03 * k, z0 + .08); o.renderOrder = 1; const g = new THREE.Group(); g.name = 'plasma'; g.add(o); c.grp.add(g); c.plasma = g; c.glow = col; return; }
   if (kind !== 'gatling') body.visible = false;
   c.mag.material = glassMat(col); // la cellule d'énergie remplace le chargeur
   const g = new THREE.Group(); g.name = 'plasma';

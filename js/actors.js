@@ -7,7 +7,7 @@ import { buildBodies, outfits } from './body.js';
 import { PROF } from './photo-data.js';
 import { chargeTroupes, habille } from './troupes.js';
 import { WEAPONS, gun } from './weapons.js';
-import { plasmaGun } from './plasma.js';
+import { plasmaGun, chargeArmes, ARMES } from './plasma.js';
 import { rbox, merge, M4, clear, ray, path, free, canvasTex } from './world.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), R = Math.random, rr = (a, b) => a + R() * (b - a);
 const limb = (a, b, r1, r2) => { const v = b.clone().sub(a), L = v.length(); const g = new THREE.CapsuleGeometry(1, 1, 4, 10); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), t = Math.max(0, Math.min(1, y + .5)), r = r1 + (r2 - r1) * t, cap = y > .5 ? y - .5 : y < -.5 ? y + .5 : 0; p.setXYZ(i, p.getX(i) * r, (t - .5) * L + cap * r, p.getZ(i) * r); } g.computeVertexNormals(); g.applyMatrix4(new THREE.Matrix4().compose(a.clone().addScaledVector(v, .5), new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), v.normalize()), V(1, 1, 1))); return g; };
@@ -16,6 +16,7 @@ const ball = (r, sx, sy, sz, x, y, z) => { const g = new THREE.SphereGeometry(r,
 // ---------- soldats Mixamo : maillage, squelette et mouvements capturés ----------
 let kit = null;
 export async function loadSoldiers() { let low = false; try { low = localStorage.getItem('orion-q') === '0'; } catch (e) { }
+  await chargeArmes().catch(e => console.warn('armes', e));
   await chargeTroupes(['colon', 'k_base', 'k_ecl', 'k_brute', 'k_snip', 'k_boucl', 'k_pretre'], low).catch(e => console.warn('troupes', e)); await import('./vehicles.js').then(m => m.vehPrets).catch(() => { });
   const tl = new THREE.TextureLoader(), tex = (u, c) => new Promise((ok, no) => tl.load(u, t => { t.flipY = false; if (c) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.wrapS = t.wrapT = THREE.RepeatWrapping; ok(t); }, undefined, no));
   const raw = atob(SOLDIER.glb), buf = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) buf[i] = raw.charCodeAt(i);
@@ -53,7 +54,7 @@ export class Soldier {
   constructor(scene, team, x, z, name) {
     this.scene = scene; this.team = team; this.name = name; this.o = new THREE.Group(); this.o.rotation.order = 'YXZ'; const r = this.r = clone(kit.root); r.rotation.y = Math.PI; this.o.add(r); const B = this.B = {}, mats = team === 'foe' ? kit[R() < .45 ? 'foe2' : 'foe'] : kit[team] || kit.ally;
     const civ = team === 'civ', cv = 'civ' + (R() * Object.keys(PROF).filter(k => k.startsWith('civ')).length | 0), want = civ ? 'body_' + cv : team === 'foe' ? 'body_foe' : 'body_ally', ph = kit.fit.photo[civ ? cv : mats === kit.foe2 ? 'foe2' : team === 'foe' ? 'foe' : 'ally']; r.traverse(n => { if (n.isBone) B[n.name.replace(/^mixamorig:?/, '')] = n; if (n.isMesh) { n.visible = n.name === want; n.material = n.name === 'body_civ' ? kit.fit.civ[R() * kit.fit.civ.length | 0] : n.name.startsWith('body_') ? ph : mats[n.name.includes('visor') ? 1 : 0]; n.castShadow = n.receiveShadow = true; n.frustumCulled = false; } });
-    this.gun = new THREE.Mesh(kit.fp ? kit.fp.g : kit.gun, kit.gmat); this.gun.castShadow = true; if (kit.fp) this.gun.add(new THREE.Mesh(kit.fp.glow, team === 'foe' ? (kit.fpk ||= new THREE.MeshBasicMaterial({ color: 0xff3ad0, toneMapped: false })) : kit.fpm)); this.gun.rotation.order = 'YXZ'; this.o.add(this.gun);
+    const AM = ARMES[team === 'foe' ? 'khar' : 'colon']; this.gun = AM ? new THREE.Mesh(AM.g, AM.m) : new THREE.Mesh(kit.fp ? kit.fp.g : kit.gun, kit.gmat); this.gun.castShadow = true; if (kit.fp && !AM) this.gun.add(new THREE.Mesh(kit.fp.glow, team === 'foe' ? (kit.fpk ||= new THREE.MeshBasicMaterial({ color: 0xff3ad0, toneMapped: false })) : kit.fpm)); this.gun.rotation.order = 'YXZ'; this.o.add(this.gun);
     this.mix = new THREE.AnimationMixer(r); this.act = {}; for (const n of ['Idle', 'Walk', 'Run']) { const a = this.act[n] = this.mix.clipAction(kit.clips[n]); a.play(); a.time = R() * a.getClip().duration; a.setEffectiveWeight(n === 'Idle' ? 1 : 0); } { const n = { ally: 'colon', foe: 'k_base' }[team]; if (n) habille(this, n); } scene.add(this.o);
     this.p = { x, y: 0, z }; this.yaw = 0; this.face = 0; this.hp = this.max = 100; this.crouch = 0; this.wantC = 0; this.v = 0; this.sv = 0; this.st = 'go'; this.tm = 0; this.path = null; this.pi = 0; this.cd = rr(.6, 1.4); this.b = 0; this.see = 0; this.dead = 0; this.pitch = 0; this.fall = 0; this.think = R() * .3; this.kick = 0; this.sup = 0; this.up = 0; this.far = 0; this.seed = R() * 2 - 1;
   }
