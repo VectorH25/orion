@@ -17,7 +17,7 @@ export function buildZone(scene, K, zone) {
   const TL = new THREE.TextureLoader(), img = (u, r = 1) => { const t = TL.load(u); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.repeat.set(r, r); return t; };
   if (zone === 'temple' || zone === 'colonie') K.addMat('stone', std({ map: img('img/pierre.jpg'), roughness: .9, metalness: 0 }));
   if (zone === 'station' || zone === 'ocean' || zone === 'epave') K.addMat('deck', std({ ...surf('t_pont', 1.1), roughness: .5, metalness: .55 }));
-  if (zone === 'desert' || zone === 'colonie' || zone === 'temple' || zone === 'jungle') K.addMat('ruche', std({ map: img('img/chitine.jpg', 2), roughness: .8, metalness: .1 }));
+  if (zone === 'desert' || zone === 'colonie' || zone === 'temple' || zone === 'jungle') K.addMat('ruche', std({ map: img('img/sol_chitine.jpg', 2), roughness: .8, metalness: .1 }));
   const glowM = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }); K.addMat('glow', glowM);
   K.addMat('crys', new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .12, metalness: .1, transparent: true, opacity: .86, emissive: 0x0a3a3a, envMapIntensity: 1.6 }));
   const holoM = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }); K.addMat('holo', holoM);

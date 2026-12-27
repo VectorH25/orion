@@ -85,3 +85,40 @@ export function matiereSilhouette(T) {
   };
   return m;
 }
+
+// ---------- maillage détaillé (généré par IA depuis la planche) : os recalés sur la planche, peau par proximité ----------
+export async function chargeMaillage(n) {
+  try { const b = await bin(`./d_m_${n}.js`), L = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, L)).trim()); let o = 4 + L;
+    const P = new Float32Array(b.slice(o, o + h.nv * 12)); o += h.nv * 12; const N = new Int8Array(b.slice(o, o + h.nv * 3)); o += h.nv * 3; o += (4 - (h.nv * 3) % 4) % 4; let UV = null, tex = null; if (h.uv) { UV = new Float32Array(b.slice(o, o + h.nv * 8)); o += h.nv * 8; tex = await new THREE.TextureLoader().loadAsync(`img/m_${n}.jpg`); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; } const I = h.i32 ? new Uint32Array(b.slice(o, o + h.ni * 4)) : new Uint16Array(b.slice(o, o + h.ni * 2)); return { P, N, I, UV, tex, nv: h.nv, arms: h.arms, legs: h.legs }; } catch (e) { return null; }
+}
+export function osRecales(T, h, X, helm) {
+  const K = X.Head.y + (helm === 1 ? .235 : helm || .2), A = {}; for (const q of h.os) A[q.n] = V(...q.x);
+  const zRef = (X.Hips.z + X.Spine1.z) / 2, legAt = (v, L) => { let best = T.legs[0]; for (const r of T.legs) if (Math.abs(r[0] - v) < Math.abs(best[0] - v)) best = r; return L ? best[1] : best[3]; };
+  const set = {};
+  for (const sd of ['Left', 'Right']) { const L = sd === 'Left';
+    for (const j of ['UpLeg', 'Leg', 'Foot']) { const p = A[sd + j].clone(); p.x = legAt(Math.min(p.y / K, .5), L) * K; if (j !== 'UpLeg') p.z = zRef + (j === 'Foot' ? -.02 : .01); set[sd + j] = p; }
+    const Ar = T.arms[sd[0]]; if (Ar && Ar.length > 5) { const pts = Ar.map(([v, x]) => [x, v]), mx = pts.reduce((s, p) => s + p[0], 0) / pts.length, my = pts.reduce((s, p) => s + p[1], 0) / pts.length; let sxx = 0, sxy = 0, syy = 0; for (const [x, y] of pts) { sxx += (x - mx) ** 2; sxy += (x - mx) * (y - my); syy += (y - my) ** 2; }
+      const ang = .5 * Math.atan2(2 * sxy, sxx - syy); let ax = Math.cos(ang), ay = Math.sin(ang); if (ay > 0) { ax = -ax; ay = -ay; }
+      const S0 = A[sd + 'Arm'], vS = S0.y / K, tS = (vS - my) / ay, S = V((mx + ax * tS) * K, S0.y, zRef), e = Ar[Ar.length - 1], tE = ((e[1] - mx) * ax + (e[0] - my) * ay) - tS, E = S.clone().add(V(ax * tE * K, ay * tE * K, 0));
+      set[sd + 'Arm'] = S; set[sd + 'ForeArm'] = S.clone().lerp(E, .44); set[sd + 'Hand'] = S.clone().lerp(E, .8); } }
+  const D = {}, os = h.os.map(q => { const d = set[q.n] ? set[q.n].clone().sub(A[q.n]) : (q.p >= 0 ? D[h.os[q.p].n] : V()); D[q.n] = d; return { ...q, x: A[q.n].clone().add(d).toArray() }; });
+  const h2 = { ...h, os }, X2 = Object.fromEntries(os.map(q => [q.n, V(...q.x)])); return { h: h2, X: X2 };
+}
+export function corpsMaillage(M, h, X, helm) {
+  const K = X.Head.y + (helm === 1 ? .235 : helm || .2), zRef = (X.Hips.z + X.Spine1.z) / 2, idx = Object.fromEntries(h.os.map((q, i) => [q.n, i])), n = M.nv;
+  const pos = new Float32Array(n * 3), rest = new Float32Array(M.P), nrm = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { pos[i * 3] = M.P[i * 3] * K; pos[i * 3 + 1] = M.P[i * 3 + 1] * K; pos[i * 3 + 2] = M.P[i * 3 + 2] * K + zRef; for (let k = 0; k < 3; k++) nrm[i * 3 + k] = M.N[i * 3 + k] / 127; }
+  const top = X.Head.clone().add(V(0, .2, 0)), sg = (a, b, bone = a, g) => [X[a], b.isVector3 ? b : X[b], idx[bone], g];
+  const S = []; S.push(sg('Hips', 'Spine', 'Hips', 'T'), sg('Spine', 'Spine1', 'Spine', 'T'), sg('Spine1', 'Spine2', 'Spine1', 'T'), sg('Spine2', 'Neck', 'Spine2', 'T'), sg('Neck', 'Head', 'Neck', 'T'), sg('Head', top, 'Head', 'T'));
+  for (const sd of ['Left', 'Right']) { const tipA = X[sd + 'Hand'].clone().add(X[sd + 'Hand'].clone().sub(X[sd + 'ForeArm']).normalize().multiplyScalar(.17)), tipT = X[sd + 'ToeBase'].clone().add(V(0, -.02, .09));
+    S.push(sg(sd + 'Shoulder', sd + 'Arm', sd + 'Shoulder', sd + 'A'), sg(sd + 'Arm', sd + 'ForeArm', sd + 'Arm', sd + 'A'), sg(sd + 'ForeArm', sd + 'Hand', sd + 'ForeArm', sd + 'A'), sg(sd + 'Hand', tipA, sd + 'Hand', sd + 'A'));
+    S.push(sg(sd + 'UpLeg', sd + 'Leg', sd + 'UpLeg', sd + 'L'), sg(sd + 'Leg', sd + 'Foot', sd + 'Leg', sd + 'L'), sg(sd + 'Foot', sd + 'ToeBase', sd + 'Foot', sd + 'L'), sg(sd + 'ToeBase', tipT, sd + 'ToeBase', sd + 'L')); }
+  const allow = { T: ['T'], LeftA: ['LeftA', 'T'], RightA: ['RightA', 'T'], LeftL: ['LeftL', 'T'], RightL: ['RightL', 'T'] };
+  const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), v = V(), c = V(), d = V(), dist = s => { d.copy(s[1]).sub(s[0]); const t = Math.max(0, Math.min(1, c.copy(v).sub(s[0]).dot(d) / d.lengthSq())); return c.copy(s[0]).addScaledVector(d, t).distanceTo(v); };
+  for (let i = 0; i < n; i++) { v.fromArray(pos, i * 3); let best = S[0], bd = 1e9; for (const s of S) { let q = dist(s); if (s[3] !== 'T') q *= .92; if (q < bd) { bd = q; best = s; } }
+    const ok = allow[best[3]], acc = new Map(); for (const s of S) { if (!ok.includes(s[3])) continue; if (s[3] === 'T' && best[3] !== 'T' && !/Spine|Hips/.test(h.os[s[2]].n)) continue; const q = dist(s); acc.set(s[2], (acc.get(s[2]) || 0) + 1 / (q + .015) ** 6); }
+    const tp = [...acc].sort((a, b) => b[1] - a[1]).slice(0, 4), tot = tp.reduce((s, x) => s + x[1], 0); tp.forEach(([k, w], j) => { si[i * 4 + j] = k; sw[i * 4 + j] = w / tot; });
+    if (M.P[i * 3 + 1] < .5 && M.P[i * 3 + 1] > .08 && M.P[i * 3 + 2] < -.1) { si.fill(0, i * 4, i * 4 + 4); sw.fill(0, i * 4, i * 4 + 4); si[i * 4] = idx.Hips; sw[i * 4] = 1; } } // queue : suit le bassin
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3)); g.setAttribute('aRest', new THREE.BufferAttribute(rest, 3)); g.setAttribute('aRN', new THREE.BufferAttribute(nrm.slice(), 3));
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); if (M.UV) g.setAttribute('uv', new THREE.BufferAttribute(M.UV, 2)); g.setIndex(new THREE.BufferAttribute(M.I, 1)); g.addGroup(0, M.I.length, 0); g.boundingSphere = new THREE.Sphere(V(0, 1, 0), 2.4); return g;
+}

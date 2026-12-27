@@ -57,6 +57,9 @@ const skyT = skyOf(St, { hor: [.9, .66, .42], zen: [.36, .4, .5], sunc: [1, .8, 
 const skyS = skyOf(Ss, { hor: [.04, .05, .08], zen: [.0, .0, .02], sunc: [1, .9, .8], cld: [0, 0, 0], planet: [.92, .2, .3, .45], pc1: [.85, .66, .5], pc2: [.55, .36, .3], stars: 1.4, moons: 1 });
 SUN.copy(S1);
 const V4 = (a, b, c, d) => new THREE.Vector4(a, b, c, d), FAR = V4(1e4, 1e4, 1e4, 1e4), NOW = V4(1e4, 1e4, 0, 0);
+// sols photographiques (images Gemini) : [image, mode (1 photo, 2 lave lumineuse, 3 métal), échelle, part]
+const SOLS = { desert: ['sol_sable', 1, .16, .85], glace: ['sol_neige', 1, .2, .9], volcan: ['sol_lave', 2, .07, 1], station: ['sol_metal', 3, .25, 1], orbitale: ['sol_metal', 3, .25, 1], epave: ['sol_metal', 3, .2, .8], temple: ['sol_chitine', 1, .3, .45] };
+const solTex = (() => { const C = {}, L = new THREE.TextureLoader(); return n => C[n] || (C[n] = (() => { const t = L.load(`img/${n}.jpg`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; })()); })();
 const MAPS = {
   adria: { id: 'adria', group: adria, boxes: adBoxes, nav: [-82, -76, 98, 146], lim: [-79.5, 13.9, -74, 67], sun: S1, tex: sky.tex, env: sky.env, car: [...P.car], town: 0, view: [-84, -80, 110, 156], wt: [V4(207, 0, 192.55, 400)], sources: [] },
   colonie: { id: 'colonie', dry: 1, city: 'colonie', nav: [-56, -64, 112, 216], lim: [-53, 53, -60, 148], sun: Sc, tex: skyC.tex, env: skyC.env, car: [-2, 24], town: 1, north: 0, view: [-60, -68, 120, 224], lvl: () => 0,
@@ -93,7 +96,7 @@ const BASE = new Set(Object.values(W.kit.MAT));
 function drop(m) { if (!m.city || !m.group) return; const seen = new Set(); m.group.traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const mt of [].concat(o.material)) if (!BASE.has(mt) && !seen.has(mt)) { seen.add(mt); mt.map?.dispose?.(); mt.dispose(); } } }); scene.remove(m.group); m.group = null; }
 const PT = id => MAPS[id].pts || {};
 let MP = null;
-function setMap(id) { const m = MAPS[id]; if (MP === m) return; MP = m; ensure(m); for (const q of Object.values(MAPS)) if (q !== m) { if (q.city) drop(q); else q.group.visible = false; } m.group.visible = true; useMap(m); musique(MUS[m.id] || 'froid'); decor(AMBK[m.id] || 'vent'); SUN.copy(m.sun); sky.dome.material.uniforms.t.value = m.tex; scene.environment = m.env; ground.U.town.value = m.town; ground.U.dry.value = m.dry || 0; ground.U.gc0?.value.set(...(m.gc0 || [.50, .33, .24])); ground.U.gc1?.value.set(...(m.gc1 || [.74, .56, .42])); fx.setMap(m); m.clock?.();
+function setMap(id) { const m = MAPS[id]; if (MP === m) return; MP = m; ensure(m); for (const q of Object.values(MAPS)) if (q !== m) { if (q.city) drop(q); else q.group.visible = false; } m.group.visible = true; useMap(m); musique(MUS[m.id] || 'froid'); decor(AMBK[m.id] || 'vent'); SUN.copy(m.sun); sky.dome.material.uniforms.t.value = m.tex; scene.environment = m.env; ground.U.town.value = m.town; { const G = SOLS[m.id], U = ground.U; U.gp.value = G ? G[1] : 0; if (G) { U.gt.value = solTex(G[0]); U.gs.value = G[2]; U.gk.value = G[3]; } } ground.U.dry.value = m.dry || 0; ground.U.gc0?.value.set(...(m.gc0 || [.50, .33, .24])); ground.U.gc1?.value.set(...(m.gc1 || [.74, .56, .42])); fx.setMap(m); m.clock?.();
   const U = ground.U; U.rs.value.forEach((v, i) => { const q = m.rs?.[i]; q ? v.set(q[0], q[1], q[2], q[3]) : v.copy(FAR); U.rw.value[i] = q ? q[4] : 0; }); U.gzr.value.forEach((v, i) => v.copy(m.gzr?.[i] || NOW)); U.wt.value.forEach((v, i) => v.copy(m.wt?.[i] || NOW)); U.cwz.value.copy(m.cwz || FAR); U.pv0.value.set(...(m.pv0 || [.34, .27, .185])); U.pv1.value.set(...(m.pv1 || [.46, .385, .28])); }
 
 // ---------- état ----------
