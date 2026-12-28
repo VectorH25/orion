@@ -1,7 +1,7 @@
 // Troupes modélisées : corps habillés, squelette et mouvements capturés, à la place des anciens soldats.
 import * as THREE from 'three';
 import { chargeSilhouette, corpsSilhouette, matiereSilhouette, chargeMaillage, osRecales, corpsMaillage } from './silhouette.js';
-const MAILL = new Set(['colon', 'k_base']);
+const MAILL = new Set(['colon', 'k_base', 'k_brute', 'k_ecl']);
 const SIL = { colon: ['colon', 1], k_base: ['colon', .27], k_ecl: ['colon', .27], k_brute: ['colon', .24], k_snip: ['colon', .27], k_boucl: ['colon', .27], k_pretre: ['colon', .29] }; // planche -> squelette de base, hauteur au-dessus de la tête
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), kits = {}; let mv = null;
 const TL = new THREE.TextureLoader(), img = async (n, c) => { const t = await TL.loadAsync(`img/${n}.webp`); if (c) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
