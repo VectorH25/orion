@@ -407,6 +407,8 @@ export async function buildWorld(scene) {
 }
 
 // ---------- requêtes de collision ----------
+const vis = (o, top) => { for (; o; o = o.parent) { if (!o.visible) return false; if (o === top) return true; } return true; };
+const RC = new THREE.Raycaster(), RO = new THREE.Vector3(), RD = new THREE.Vector3(), RN = new THREE.Vector3();
 export function ray(ox, oy, oz, dx, dy, dz, max) { // premier impact du décor
   let best = max, nx = 0, ny = 1, nz = 0, hit = false;
   if (dy < 0) { const t = -oy / dy; if (t < best) { best = t; hit = true; } }
@@ -415,6 +417,10 @@ export function ray(ox, oy, oz, dx, dy, dz, max) { // premier impact du décor
     let a = (b.x0 - ox) * ix, c = (b.x1 - ox) * ix, t0 = Math.min(a, c), t1 = Math.max(a, c), ax = 0;
     a = (b.y0 - oy) * iy; c = (b.y1 - oy) * iy; let m = Math.min(a, c); if (m > t0) { t0 = m; ax = 1; } t1 = Math.min(t1, Math.max(a, c));
     a = (b.z0 - oz) * iz; c = (b.z1 - oz) * iz; m = Math.min(a, c); if (m > t0) { t0 = m; ax = 2; } t1 = Math.min(t1, Math.max(a, c));
+    if (t1 >= t0 && t0 > 0 && t0 < best && b.obj) { // véhicule : la boîte sert de tri, l'impact se fait sur la carrosserie visible
+      RC.set(RO.set(ox, oy, oz), RD.set(dx, dy, dz)); RC.far = best; RC.near = 0; const I = RC.intersectObject(b.obj, true).find(i => i.object.isMesh && i.face && !i.object.material?.transparent && vis(i.object, b.obj));
+      if (I) { { best = I.distance; hit = true; RN.copy(I.face.normal).transformDirection(I.object.matrixWorld); if (RN.dot(RD) > 0) RN.negate(); nx = RN.x; ny = RN.y; nz = RN.z; } }
+      continue; }
     if (t1 >= t0 && t0 > 0 && t0 < best) { best = t0; hit = true; nx = ny = nz = 0; if (ax === 0) nx = -Math.sign(dx); else if (ax === 1) ny = -Math.sign(dy); else nz = -Math.sign(dz); }
   }
   return { t: best, hit, nx, ny, nz };

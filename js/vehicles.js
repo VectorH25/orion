@@ -74,7 +74,7 @@ export class Vehicle {
     if (this.ship) this.wh.forEach(w => w.visible = false);
     if (t.turret && this.ship) { this.tur = shipTurret(type); this.tur.position.set(TUR_POS[type][0], TUR_POS[type][1], 0); this.o.add(this.tur); } else if (t.turret) { this.tur = turret(type, c); this.tur.position.set(type === 'pick' ? -1.5 : -.35, type === 'foe' ? 2.42 : type === 'pick' ? 1.1 : 2.2, 0); this.o.add(this.tur); }
     const M3 = VEH3[type]; if (M3) { this.body.visible = false; this.wh.forEach(w => w.visible = false); if (this.tur) this.tur.traverse(q => { if (q.isMesh) q.visible = false; }); const m3 = new THREE.Mesh(M3.g, M3.m); m3.castShadow = m3.receiveShadow = true; m3.scale.setScalar(t.L); this.o.add(m3); this.body3 = m3; }
-    this.box = { x0: 0, x1: 0, y0: 0, y1: 0, z0: 0, z1: 0 }; boxes.push(this.box); this.sync(); this.pose(); scene.add(this.o);
+    this.box = { x0: 0, x1: 0, y0: 0, y1: 0, z0: 0, z1: 0, obj: this.o }; boxes.push(this.box); this.sync(); this.pose(); scene.add(this.o);
   }
   get fwd() { return V(Math.cos(this.yaw), 0, -Math.sin(this.yaw)); }
   sync() { const a = Math.abs(Math.cos(this.yaw)), b = Math.abs(Math.sin(this.yaw)), hx = (this.t.L * a + this.t.W * b) / 2 * .92, hz = (this.t.L * b + this.t.W * a) / 2 * .92; Object.assign(this.box, { x0: this.p.x - hx, x1: this.p.x + hx, z0: this.p.z - hz, z1: this.p.z + hz, y0: this.p.y + .25, y1: this.p.y + (this.t.h || (this.t.turret ? 2.5 : 1.9)) }); if (this.dead) this.box.y1 = this.p.y + 1.6; }
