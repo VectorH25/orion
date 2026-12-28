@@ -88,7 +88,7 @@ export function matiereSilhouette(T) {
 
 // ---------- maillage détaillé (généré par IA depuis la planche) : os recalés sur la planche, peau par proximité ----------
 export async function chargeMaillage(n) {
-  try { const b = await bin(`./d_m_${n}.js`), L = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, L)).trim()); let o = 4 + L;
+  await chargeMPFB(); try { const b = await bin(`./d_m_${n}.js`), L = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, L)).trim()); let o = 4 + L;
     const P = new Float32Array(b.slice(o, o + h.nv * 12)); o += h.nv * 12; const N = new Int8Array(b.slice(o, o + h.nv * 3)); o += h.nv * 3; o += (4 - (h.nv * 3) % 4) % 4; let UV = null, tex = null; if (h.uv) { UV = new Float32Array(b.slice(o, o + h.nv * 8)); o += h.nv * 8; tex = await new THREE.TextureLoader().loadAsync(`img/m_${n}.jpg`); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; } const I = h.i32 ? new Uint32Array(b.slice(o, o + h.ni * 4)) : new Uint16Array(b.slice(o, o + h.ni * 2)); return { P, N, I, UV, tex, nv: h.nv, arms: h.arms, legs: h.legs }; } catch (e) { return null; }
 }
 export function osRecales(T, h, X, helm) {
@@ -104,6 +104,37 @@ export function osRecales(T, h, X, helm) {
   const D = {}, os = h.os.map(q => { const d = set[q.n] ? set[q.n].clone().sub(A[q.n]) : (q.p >= 0 ? D[h.os[q.p].n] : V()); D[q.n] = d; return { ...q, x: A[q.n].clone().add(d).toArray() }; });
   const h2 = { ...h, os }, X2 = Object.fromEntries(os.map(q => [q.n, V(...q.x)])); return { h: h2, X: X2 };
 }
+// ---------- peau MPFB : le corps MakeHuman (poids Mixamo peints) est recalé sur le squelette du personnage, puis ses poids sont reportés sur le maillage ----------
+let MPF = null; export async function chargeMPFB() { if (MPF) return MPF; try { const D = (await import('./d_mpfb.js')).default, b = Uint8Array.from(atob(D.d), c => c.charCodeAt(0)).buffer, n = D.nv; MPF = { ...D, P: new Float32Array(b, 0, n * 3), I: new Uint8Array(b, n * 12, n * 4), W: new Uint8Array(b, n * 16, n * 4) }; } catch (e) { MPF = false; } return MPF; }
+function peauMPFB(pos, I, h, X, n) {
+  const M = MPF; if (!M || self.SANS_MPFB || !X.Hips || !X.Neck) return null; const nb = M.os.length, idx = Object.fromEntries(h.os.map((q, i) => [q.n, i])), Q = [], H = [], U = [], PH = [], SA = [], byN = {};
+  M.os.forEach((b, i) => byN[b.n] = i); const mh = k => V(...M.os[byN[k]].h), g = X.Hips.distanceTo(X.Neck) / mh('Hips').distanceTo(mh('Neck'));
+  M.os.forEach((b, i) => { const u = V(...b.u); let q = new THREE.Quaternion(), sa = g; if (b.c && X[b.c] && X[b.n]) { const d = X[b.c].clone().sub(X[b.n]); q.setFromUnitVectors(u, d.clone().normalize()); sa = d.length() / b.L; } else if (b.p) q = Q[byN[b.p]].clone();
+    Q[i] = q; H[i] = V(...b.h); U[i] = u; SA[i] = sa; PH[i] = X[b.n] ? X[b.n].clone() : (b.p ? PH[byN[b.p]].clone().add(H[i].clone().sub(H[byN[b.p]]).multiplyScalar(g).applyQuaternion(Q[byN[b.p]])) : V()); });
+  // os du personnage pour chaque os MPFB (on remonte au parent s'il manque)
+  const map = M.os.map(b => { let k = b; while (k && idx[k.n] === undefined) k = k.p ? M.os[byN[k.p]] : null; return k ? idx[k.n] : idx.Hips; });
+  const m = M.nv, Y = new Float32Array(m * 3), r = V(), al = V(), t = V(), acc = V();
+  for (let i = 0; i < m; i++) { acc.set(0, 0, 0); for (let k = 0; k < 4; k++) { const w = M.W[i * 4 + k] / 255; if (!w) continue; const j = M.I[i * 4 + k]; r.set(M.P[i * 3], M.P[i * 3 + 1], M.P[i * 3 + 2]).sub(H[j]); al.copy(U[j]).multiplyScalar(r.dot(U[j])); t.copy(r).sub(al).multiplyScalar(g).addScaledVector(al, SA[j]).applyQuaternion(Q[j]).add(PH[j]); acc.addScaledVector(t, w); } Y[i * 3] = acc.x; Y[i * 3 + 1] = acc.y; Y[i * 3 + 2] = acc.z; }
+  // grille de recherche des voisins
+  const C = .05, key = (x, y, z) => ((x + 512) * 1024 + (y + 512)) * 1024 + (z + 512), grid = new Map();
+  for (let i = 0; i < m; i++) { const k = key(Math.floor(Y[i * 3] / C), Math.floor(Y[i * 3 + 1] / C), Math.floor(Y[i * 3 + 2] / C)); let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(i); }
+  const nbo = h.os.length, SW = new Float32Array(n * nbo), D0 = new Float32Array(n), best = [], K = 6;
+  for (let v = 0; v < n; v++) { const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2], cx = Math.floor(x / C), cy = Math.floor(y / C), cz = Math.floor(z / C); best.length = 0;
+    for (let R = 1; R <= 8 && best.length < K; R++) { best.length = 0; for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) for (let c = -R; c <= R; c++) { const L = grid.get(key(cx + a, cy + b, cz + c)); if (L) for (const i of L) best.push([(Y[i * 3] - x) ** 2 + (Y[i * 3 + 1] - y) ** 2 + (Y[i * 3 + 2] - z) ** 2, i]); } }
+    best.sort((p, q) => p[0] - q[0]); D0[v] = Math.sqrt(best[0]?.[0] ?? 1); let tot = 0;
+    for (let s = 0; s < Math.min(K, best.length); s++) { const [d2, i] = best[s], w = 1 / (Math.sqrt(d2) + .004) ** 2; tot += w; for (let k = 0; k < 4; k++) { const ww = M.W[i * 4 + k]; if (ww) SW[v * nbo + map[M.I[i * 4 + k]]] += w * ww / 255; } }
+    if (tot) for (let j = 0; j < nbo; j++) SW[v * nbo + j] /= tot; }
+  // vêtements amples sous la taille : une part des cuisses passe au bassin
+  const hip = X.Hips.y, pied = X.LeftFoot ? X.LeftFoot.y : .08;
+  for (let v = 0; v < n; v++) { const y = pos[v * 3 + 1]; if (y > hip + .05 || y < pied + .08) continue; const f = Math.min(1, Math.max(0, (D0[v] - .02) / .08)) * .85; if (!f) continue;
+    for (const s of ['Left', 'Right']) for (const [bn, k] of [['UpLeg', 1], ['Leg', .5]]) { const j = idx[s + bn]; if (j === undefined) continue; const mv = SW[v * nbo + j] * f * k; SW[v * nbo + j] -= mv; SW[v * nbo + idx.Hips] += mv; } }
+  // lissage sur le maillage (2 passes)
+  for (let p = 0; p < 2; p++) { const S2 = new Float32Array(SW.length), cnt = new Float32Array(n); for (let f = 0; f < I.length; f += 3) for (let e = 0; e < 3; e++) { const a = I[f + e], b = I[f + (e + 1) % 3]; for (let j = 0; j < nbo; j++) { S2[a * nbo + j] += SW[b * nbo + j]; S2[b * nbo + j] += SW[a * nbo + j]; } cnt[a]++; cnt[b]++; }
+    for (let v = 0; v < n; v++) if (cnt[v]) for (let j = 0; j < nbo; j++) SW[v * nbo + j] = .5 * SW[v * nbo + j] + .5 * S2[v * nbo + j] / cnt[v]; }
+  const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+  for (let v = 0; v < n; v++) { const top = []; for (let j = 0; j < nbo; j++) { const w = SW[v * nbo + j]; if (w > 1e-4) top.push([w, j]); } top.sort((a, b) => b[0] - a[0]); const tp = top.slice(0, 4), tot = tp.reduce((s, x) => s + x[0], 0) || 1; if (!tp.length) tp.push([1, idx.Hips]); tp.forEach(([w, j], k) => { si[v * 4 + k] = j; sw[v * 4 + k] = w / tot; }); }
+  return { si, sw };
+}
 export function corpsMaillage(M, h, X, helm) {
   const K = X.Head.y + (helm === 1 ? .235 : helm || .2), zRef = (X.Hips.z + X.Spine1.z) / 2, idx = Object.fromEntries(h.os.map((q, i) => [q.n, i])), n = M.nv;
   const pos = new Float32Array(n * 3), rest = new Float32Array(M.P), nrm = new Float32Array(n * 3);
@@ -114,8 +145,8 @@ export function corpsMaillage(M, h, X, helm) {
     S.push(sg(sd + 'Shoulder', sd + 'Arm', sd + 'Shoulder', sd + 'A'), sg(sd + 'Arm', sd + 'ForeArm', sd + 'Arm', sd + 'A'), sg(sd + 'ForeArm', sd + 'Hand', sd + 'ForeArm', sd + 'A'), sg(sd + 'Hand', tipA, sd + 'Hand', sd + 'A'));
     S.push(sg(sd + 'UpLeg', sd + 'Leg', sd + 'UpLeg', sd + 'L'), sg(sd + 'Leg', sd + 'Foot', sd + 'Leg', sd + 'L'), sg(sd + 'Foot', sd + 'ToeBase', sd + 'Foot', sd + 'L'), sg(sd + 'ToeBase', tipT, sd + 'ToeBase', sd + 'L')); }
   const allow = { T: ['T'], LeftA: ['LeftA', 'T'], RightA: ['RightA', 'T'], LeftL: ['LeftL', 'T'], RightL: ['RightL', 'T'] };
-  const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), v = V(), c = V(), d = V(), dist = s => { d.copy(s[1]).sub(s[0]); const t = Math.max(0, Math.min(1, c.copy(v).sub(s[0]).dot(d) / d.lengthSq())); return c.copy(s[0]).addScaledVector(d, t).distanceTo(v); };
-  for (let i = 0; i < n; i++) { v.fromArray(pos, i * 3); let best = S[0], bd = 1e9; for (const s of S) { let q = dist(s); if (s[3] !== 'T') q *= .92; if (q < bd) { bd = q; best = s; } }
+  const PM = peauMPFB(pos, M.I, h, X, n), si = PM ? PM.si : new Uint16Array(n * 4), sw = PM ? PM.sw : new Float32Array(n * 4), v = V(), c = V(), d = V(), dist = s => { d.copy(s[1]).sub(s[0]); const t = Math.max(0, Math.min(1, c.copy(v).sub(s[0]).dot(d) / d.lengthSq())); return c.copy(s[0]).addScaledVector(d, t).distanceTo(v); };
+  for (let i = 0; i < n; i++) { if (PM) { if (M.P[i * 3 + 1] < .5 && M.P[i * 3 + 1] > .08 && M.P[i * 3 + 2] < -.1) { si.fill(0, i * 4, i * 4 + 4); sw.fill(0, i * 4, i * 4 + 4); si[i * 4] = idx.Hips; sw[i * 4] = 1; } continue; } v.fromArray(pos, i * 3); let best = S[0], bd = 1e9; for (const s of S) { let q = dist(s); if (s[3] !== 'T') q *= .92; if (q < bd) { bd = q; best = s; } }
     const ok = allow[best[3]], acc = new Map(); for (const s of S) { if (!ok.includes(s[3])) continue; if (s[3] === 'T' && best[3] !== 'T' && !/Spine|Hips/.test(h.os[s[2]].n)) continue; const q = dist(s); acc.set(s[2], (acc.get(s[2]) || 0) + 1 / (q + .015) ** 6); }
     const tp = [...acc].sort((a, b) => b[1] - a[1]).slice(0, 4), tot = tp.reduce((s, x) => s + x[1], 0); tp.forEach(([k, w], j) => { si[i * 4 + j] = k; sw[i * 4 + j] = w / tot; });
     if (M.P[i * 3 + 1] < .5 && M.P[i * 3 + 1] > .08 && M.P[i * 3 + 2] < -.1) { si.fill(0, i * 4, i * 4 + 4); sw.fill(0, i * 4, i * 4 + 4); si[i * 4] = idx.Hips; sw[i * 4] = 1; } } // queue : suit le bassin
