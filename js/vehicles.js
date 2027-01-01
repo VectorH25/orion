@@ -65,6 +65,8 @@ function turret(t, c) {
   const gun = new THREE.Group(), gl = []; gl.push({ g: rbox(.5, .2, .18, .03), c: 0x151617, m: M4(.3, 0, 0) }); gl.push({ g: new THREE.CylinderGeometry(big ? .09 : .035, big ? .1 : .035, big ? 2.4 : 1.1, 12).rotateZ(-H), c: 0x111111, m: M4(big ? 1.6 : 1, 0, 0) }); gl.push({ g: new THREE.CylinderGeometry(big ? .14 : .06, big ? .14 : .06, .2, 12).rotateZ(-H), c: 0x0b0b0b, m: M4(big ? 2.8 : 1.55, 0, 0) });
   const gm = new THREE.Mesh(merge(gl), mat); gun.add(gm); gun.position.set(.2, .62, 0); g.add(new THREE.Mesh(merge(l), mat), gun); g.traverse(m => { if (m.isMesh) m.castShadow = true; }); g.gun = gun; g.tip = big ? 2.9 : 1.65; return g;
 }
+// ombre de contact sous les véhicules : tache sombre et diffuse, sans brouillard
+const OMBRE_G = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), OMBRE_M = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); g.filter = 'blur(14px)'; g.fillStyle = 'rgba(0,0,0,.6)'; g.beginPath(); g.roundRect(34, 30, 188, 68, 26); g.fill(); g.filter = 'blur(5px)'; g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.roundRect(50, 40, 156, 48, 14); g.fill(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshBasicMaterial({ color: 0x000000, map: t, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, name: 'ombre_contact' }); })();
 export class Vehicle {
   constructor(scene, type, x, z, yaw = 0, y = 0) {
     const t = this.t = TYPES[type]; this.type = type; this.scene = scene; this.hp = t.hp; this.p = { x, y, z }; this.yaw = yaw; this.sp = 0; this.st = 0; this.roll = 0; this.pitch = 0; this.wheel = 0; this.heat = 0; this.cd = 0; this.dead = 0; this.ty = yaw; this.tp = 0;
@@ -74,7 +76,7 @@ export class Vehicle {
     if (this.ship) this.wh.forEach(w => w.visible = false);
     if (t.turret && this.ship) { this.tur = shipTurret(type); this.tur.position.set(TUR_POS[type][0], TUR_POS[type][1], 0); this.o.add(this.tur); } else if (t.turret) { this.tur = turret(type, c); this.tur.position.set(type === 'pick' ? -1.5 : -.35, type === 'foe' ? 2.42 : type === 'pick' ? 1.1 : 2.2, 0); this.o.add(this.tur); }
     const M3 = VEH3[type]; if (M3) { this.body.visible = false; this.wh.forEach(w => w.visible = false); if (this.tur) this.tur.traverse(q => { if (q.isMesh) q.visible = false; }); const m3 = new THREE.Mesh(M3.g, M3.m); m3.castShadow = m3.receiveShadow = true; m3.scale.setScalar(t.L); this.o.add(m3); this.body3 = m3; }
-    this.box = { x0: 0, x1: 0, y0: 0, y1: 0, z0: 0, z1: 0, obj: this.o }; boxes.push(this.box); this.sync(); this.pose(); scene.add(this.o);
+    if (!t.boat) { const sh = new THREE.Mesh(OMBRE_G, OMBRE_M); sh.scale.set(t.L * 1.35, 1, t.W * 1.5); sh.position.y = .03; sh.renderOrder = 1; this.o.add(sh); } /* ombre de contact douce, transparente : ignorée par les tirs */ this.box = { x0: 0, x1: 0, y0: 0, y1: 0, z0: 0, z1: 0, obj: this.o }; boxes.push(this.box); this.sync(); this.pose(); scene.add(this.o);
   }
   get fwd() { return V(Math.cos(this.yaw), 0, -Math.sin(this.yaw)); }
   sync() { const a = Math.abs(Math.cos(this.yaw)), b = Math.abs(Math.sin(this.yaw)), hx = (this.t.L * a + this.t.W * b) / 2 * .92, hz = (this.t.L * b + this.t.W * a) / 2 * .92; Object.assign(this.box, { x0: this.p.x - hx, x1: this.p.x + hx, z0: this.p.z - hz, z1: this.p.z + hz, y0: this.p.y + .25, y1: this.p.y + (this.t.h || (this.t.turret ? 2.5 : 1.9)) }); if (this.dead) this.box.y1 = this.p.y + 1.6; }

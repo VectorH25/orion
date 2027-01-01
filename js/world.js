@@ -185,7 +185,7 @@ export async function buildWorld(scene) {
     glass: std({ roughness: .12, metalness: .5, envMapIntensity: 1.3 }), slab: std({ map: T.con, roughness: .55, envMapIntensity: .7 }),
   };
   const bag = {}; for (const k in MAT) bag[k] = [];
-  const put = (mat, g, m, c) => bag[mat].push({ g, m, c });
+  const etat = { mute: 0 }, put = (mat, g, m, c) => { if (!etat.mute) bag[mat].push({ g, m, c }); }; // mute : visuel remplacé par un modèle 3D (kitsf.js), les collisions restent
   const col = (x, y, z, w, h, d) => boxes.push({ x0: x - w / 2, x1: x + w / 2, y0: y - h / 2, y1: y + h / 2, z0: z - d / 2, z1: z + d / 2 });
   // boîte posée : centre x,z ; base y
   const B = (mat, w, h, d, x, y, z, o = {}) => { put(mat, uvBox(w, h, d, o.s ?? 3), M4(x, y + h / 2, z, o.rx, o.ry, o.rz), o.c); if (o.hit) { const a = Math.abs(Math.cos(o.ry || 0)), b = Math.abs(Math.sin(o.ry || 0)); col(x, y + h / 2, z, w * a + d * b, h, w * b + d * a); } };
@@ -402,7 +402,7 @@ export async function buildWorld(scene) {
     B('plain', 1.6, .9, .12, x - w * .18, 0, z - d * .12, { c: 0x5a4030, hit: 1 }); crate(x + w / 2 - t - .5, z0 + t + .5, .8); crate(x + w / 2 - t - .45, z0 + t + .5, .6, .8); B('plain', .5, 1.8, 1.2, x0 + t + .25, 0, z + d * .2, { c: 0x6b5644, hit: 1 });
     return [[x + w * .12, z + d * .18], [x - w * .25, z + d * .22]];
   };
-  const kit = { MAT, bag, B, put, cyl, beam, col, car, bus, jersey, crate, rub, uvBox, flush, hut, addMat(k, m) { MAT[k] = m; bag[k] = []; } };
+  const kit = { get mute() { return etat.mute; }, set mute(v) { etat.mute = v; }, MAT, bag, B, put, cyl, beam, col, car, bus, jersey, crate, rub, uvBox, flush, hut, addMat(k, m) { MAT[k] = m; bag[k] = []; } };
   return { kit, T, MAT, meshes, signs, red, jam, led, sh, shBox, key, lamp, halo };
 }
 

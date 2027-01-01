@@ -91,7 +91,7 @@ function mapBase(m) { // fond de la mini-carte
 }
 mapBase(MAPS.adria);
 // les villes se construisent à l'arrivée et se libèrent au départ, pour ménager la mémoire
-function ensure(m) { if (m.group) return; const t = buildZone(scene, W.kit, m.city); Object.assign(m, { group: t.group, boxes: t.boxes, pts: t.pts, clock: t.clock, anim: t.anim }); if (t.pts.ride) m.rides = t.pts.ride.map(([x, z, , k]) => [x, z, k]); mapBase(m); }
+function ensure(m) { if (m.group) return; const t = buildZone(scene, W.kit, m.city); Object.assign(m, { group: t.group, boxes: t.boxes, pts: t.pts, clock: t.clock, anim: t.anim }); if (t.sf?.length) import('./kitsf.js').then(k => k.poseSF(t.group, t.sf)).catch(e => console.error('kitsf', e)); if (t.pts.ride) m.rides = t.pts.ride.map(([x, z, , k]) => [x, z, k]); mapBase(m); }
 const BASE = new Set(Object.values(W.kit.MAT));
 function drop(m) { if (!m.city || !m.group) return; const seen = new Set(); m.group.traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const mt of [].concat(o.material)) if (!BASE.has(mt) && !seen.has(mt)) { seen.add(mt); mt.map?.dispose?.(); mt.dispose(); } } }); scene.remove(m.group); m.group = null; }
 const PT = id => MAPS[id].pts || {};

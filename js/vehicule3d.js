@@ -23,7 +23,7 @@ async function charge(type, n) {
         vec4 cB = texture2D(map, vec2(vBk.x - vRest.z * vBk.z, vBk.y + vRest.y * vBk.w));
         vec4 cS = texture2D(map, vec2(vSd.x + vRest.x * vSd.z, vSd.y + vRest.y * vSd.w));
         vec4 cT = texture2D(map, vec2(vTp.x + vRest.x * vTp.z, vTp.y - vRest.z * vTp.w));
-        diffuseColor *= cF * w.x + cB * w.y + cS * w.z + cT * w.w;`);
+        diffuseColor *= cF * w.x + cB * w.y + cS * w.z + cT * w.w; diffuseColor.rgb *= mix(1., .05, smoothstep(.1, .55, -nn.y)); /* dessous de caisse sombre */`);
     };
     VEH3[type] = { g, m };
   } catch (e) { console.warn('véhicule', n, e); }

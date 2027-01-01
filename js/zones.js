@@ -7,7 +7,7 @@ import { surf } from './plus.js';
 const H = Math.PI / 2, V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 export function buildZone(scene, K, zone) {
-  const g = new THREE.Group(); scene.add(g); const { B, put, cyl, beam, col, crate, hut, uvBox } = K; boxes.length = 0; const pts = {};
+  const g = new THREE.Group(); scene.add(g); const { B, put, cyl, beam, col, hut, uvBox } = K; boxes.length = 0; const pts = {}; const SF = []; /* structures et props redessinés par le kit Blender (kitsf.js) ; collisions inchangées */ const muet = f => { K.mute = 1; try { f(); } finally { K.mute = 0; } }; const crate = (x, z, s, y = 0, r = 0) => { muet(() => K.crate(x, z, s, y, r)); SF.push({ k: 'caisse', x, z, s, y, r }); };
   const std = o => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, envMapIntensity: .8, ...o });
   // --- matières
   K.addMat('panel', std({ ...surf('t_coque', .8), metalness: .35, roughness: .5 }));
@@ -27,18 +27,18 @@ export function buildZone(scene, K, zone) {
   const ACC = [0xd9662a, 0x2a8fd9, 0xd9b22a, 0x3fae6a];
   function hab(x0, x1, z0, z1, h, o = {}) { // module d'habitation : coque composite, bandeau de couleur, hublots lumineux
     const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = x1 - x0, d = z1 - z0, a = o.acc ?? ACC[rnd(4) | 0];
-    put('hab', rbox(w, h, d, .6), M4(cx, h / 2, cz), o.c ?? 0xf0efe9); col(cx, h / 2, cz, w, h, d);
+    K.mute = 1; put('hab', rbox(w, h, d, .6), M4(cx, h / 2, cz), o.c ?? 0xf0efe9); col(cx, h / 2, cz, w, h, d);
     put('panel', rbox(w + .08, .55, d + .08, .1), M4(cx, h * .62, cz), a); put('panel', rbox(w + .1, .3, d + .1, .08), M4(cx, .15, cz), 0x3a3d40);
     const win = (fx, fz, L, along, n) => { for (let i = 0; i < n; i++) { const u = -L / 2 + L * (i + .5) / n; for (let k = 0; k < Math.floor(h / 3.2); k++) { const y = 1.6 + k * 3.2; if (along) put('glow', new THREE.BoxGeometry(1.4, .8, .05), M4(fx + u, y, fz), rnd() < .6 ? 0x9fd8ff : 0xffc27a); else put('glow', new THREE.BoxGeometry(.05, .8, 1.4), M4(fx, y, fz + u), rnd() < .6 ? 0x9fd8ff : 0xffc27a); } } };
     win(cx, z1 + .02, w - 1.4, true, Math.max(1, Math.round(w / 3.2))); win(cx, z0 - .02, w - 1.4, true, Math.max(1, Math.round(w / 3.2))); win(x1 + .02, cz, d - 1.4, false, Math.max(1, Math.round(d / 3.2))); win(x0 - .02, cz, d - 1.4, false, Math.max(1, Math.round(d / 3.2)));
-    put('panel', rbox(2.2, .9, 1.4, .1), M4(cx + rnd(-w / 4, w / 4), h + .45, cz + rnd(-d / 4, d / 4)), 0x9aa0a4); if (rnd() < .6) { beam('panel', V(cx + w * .3, h, cz), V(cx + w * .3, h + 3.5, cz), .08, 0x555a5e); put('glow', new THREE.SphereGeometry(.12, 8, 6), M4(cx + w * .3, h + 3.6, cz), 0xff3020); }
+    K.mute = 0; SF.push({ k: 'vol', x0, x1, z0, z1, h, main: o.sf === 'n' ? 'n' : 's', win: .55, tint: o.c ? new THREE.Color(o.c).multiplyScalar(.8).getHex() : 0xb4b6b0, acc: a }); put('panel', rbox(2.2, .9, 1.4, .1), M4(cx + rnd(-w / 4, w / 4), h + .45, cz + rnd(-d / 4, d / 4)), 0x9aa0a4); if (rnd() < .6) { beam('panel', V(cx + w * .3, h, cz), V(cx + w * .3, h + 3.5, cz), .08, 0x555a5e); put('glow', new THREE.SphereGeometry(.12, 8, 6), M4(cx + w * .3, h + 3.6, cz), 0xff3020); }
     if (o.sign) text(o.sign, Math.min(w - 1, 6), 1.1, o.sc || '#7fe3ff', cx, h * .62, (o.sf === 'n' ? z0 - .4 : z1 + .4), o.sf === 'n' ? Math.PI : 0);
   }
   function dome(x, z, r, c = 0xeeeeea) { put('hab', new THREE.SphereGeometry(r, 28, 14, 0, Math.PI * 2, 0, H), M4(x, 0, z), c); put('panel', new THREE.CylinderGeometry(r + .15, r + .25, .5, 28), M4(x, .25, z), 0x4a4e52); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; put('glow', new THREE.BoxGeometry(1.1, .5, .1), M4(x + Math.sin(a) * r * .96, r * .32, z + Math.cos(a) * r * .96, 0, a), 0x9fd8ff); } const s = r * 1.42; col(x, r * .4, z, s, r * .8, s); col(x, r * .85, z, r * .9, r * .3, r * .9); }
   function crystal(x, z, s = 1, c = 0x4fe0d0) { for (let i = 0; i < 3; i++) { const gq = new THREE.OctahedronGeometry(1, 0); gq.scale(.35 * s, (1.4 + rnd()) * s, .35 * s); put('crys', gq, M4(x + rnd(-.6, .6) * s, s * 1.1, z + rnd(-.6, .6) * s, rnd(-.35, .35), rnd(3), rnd(-.35, .35)), c); } col(x, s, z, s * 1.4, s * 2, s * 1.4); }
-  function container(x, z, ry = 0, c = 0x8a4a2a, y = 0) { const a = Math.abs(Math.cos(ry)) > .5; B('panel', 6, 2.6, 2.4, x, y, z, { c, hit: 1, ry }); for (let i = 0; i < 7; i++) put('panel', new THREE.BoxGeometry(.08, 2.5, 2.46), M4(x + (a ? -2.8 + i * .93 : 0), y + 1.3, z + (a ? 0 : -2.8 + i * .93), 0, ry), 0x2c2e30); }
-  function barrier(x, z, ry = 0) { B('panel', 2.6, 1.1, .7, x, 0, z, { c: 0x5c6166, hit: 1, ry }); put('glow', new THREE.BoxGeometry(2.4, .06, .72), M4(x, .9, z, 0, ry), 0x3fd2ff); }
-  function post(x, z, c = 0x9fd8ff) { cyl('panel', .09, .12, 5.6, x, 0, z, 0x3a3e42, 8); put('glow', new THREE.BoxGeometry(.18, 1.6, .18), M4(x, 4.6, z), c); col(x, 2.5, z, .4, 5, .4); }
+  function container(x, z, ry = 0, c = 0x8a4a2a, y = 0) { SF.push({ k: 'fret', x, z, ry, c, y }); K.mute = 1; const a = Math.abs(Math.cos(ry)) > .5; B('panel', 6, 2.6, 2.4, x, y, z, { c, hit: 1, ry }); for (let i = 0; i < 7; i++) put('panel', new THREE.BoxGeometry(.08, 2.5, 2.46), M4(x + (a ? -2.8 + i * .93 : 0), y + 1.3, z + (a ? 0 : -2.8 + i * .93), 0, ry), 0x2c2e30); K.mute = 0; }
+  function barrier(x, z, ry = 0) { SF.push({ k: 'barriere', x, z, ry }); muet(() => { B('panel', 2.6, 1.1, .7, x, 0, z, { c: 0x5c6166, hit: 1, ry }); put('glow', new THREE.BoxGeometry(2.4, .06, .72), M4(x, .9, z, 0, ry), 0x3fd2ff); }); }
+  function post(x, z, c = 0x9fd8ff) { SF.push({ k: 'borne', x, z }); muet(() => { cyl('panel', .09, .12, 5.6, x, 0, z, 0x3a3e42, 8); put('glow', new THREE.BoxGeometry(.18, 1.6, .18), M4(x, 4.6, z), c); }); col(x, 2.5, z, .4, 5, .4); }
   function rock(x, z, s, c = 0x6e5a52, tall = 1) { const gq = new THREE.DodecahedronGeometry(s, 1); gq.scale(1, tall, 1); const p = gq.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) * (1 + Math.sin(p.getX(i) * 2.1 + p.getZ(i)) * .08)); gq.computeVertexNormals(); put('rock', gq, M4(x, s * tall * .55, z, 0, rnd(3), 0), new THREE.Color(c).multiplyScalar(rnd(.85, 1.1))); col(x, s * tall * .5, z, s * 1.5, s * tall * 1.1, s * 1.5); }
   function lz(x, z, r) { put('panel', new THREE.CylinderGeometry(r, r + .4, .25, 32), M4(x, 0, z), 0x3d4247); put('glow', new THREE.RingGeometry(r * .78, r * .82, 48).rotateX(-H), M4(x, .27, z), 0xffb02a); put('glow', new THREE.RingGeometry(r * .4, r * .43, 48).rotateX(-H), M4(x, .27, z), 0xffb02a); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; put('glow', new THREE.SphereGeometry(.14, 8, 6), M4(x + Math.sin(a) * r * .95, .35, z + Math.cos(a) * r * .95), 0x3fd2ff); } }
   function dropship(x, z, ry, y = 0) { const m = (gq, c, px, py, pz, rx = 0, rz = 0) => put('panel', gq, M4(x + Math.cos(ry) * px + Math.sin(ry) * pz, y + py, z - Math.sin(ry) * px + Math.cos(ry) * pz, rx, ry, rz), c); m(rbox(9, 2.4, 3.4, .6), 0xc8ccd0, 0, 2.6, 0); m(rbox(3, 1.6, 2.6, .5), 0xb0b6bb, 5.4, 2.6, 0, 0, -.15); m(rbox(4, .3, 9, .1), 0x9aa0a6, -1, 3.2, 0); for (const s of [-1, 1]) { m(new THREE.CylinderGeometry(.7, .8, 2.4, 14).rotateZ(H), 0x5a5f64, -1.5, 3.1, s * 4.2); put('glow', new THREE.CircleGeometry(.6, 16).rotateY(-H), M4(x - Math.cos(ry) * 2.75 + Math.sin(ry) * s * 4.2, y + 3.1, z + Math.sin(ry) * 2.75 + Math.cos(ry) * s * 4.2, 0, ry), 0x5fd0ff); } m(rbox(1.2, .8, 2.2, .2), 0x1d2a33, 6.4, 3, 0); for (const [px, pz] of [[-3, -1.2], [-3, 1.2], [3, -1.2], [3, 1.2]]) m(new THREE.CylinderGeometry(.12, .12, 1.4), 0x333333, px, .7, pz); col(x, y + 2.6, z, Math.abs(Math.cos(ry)) * 11 + Math.abs(Math.sin(ry)) * 4, 3, Math.abs(Math.sin(ry)) * 11 + Math.abs(Math.cos(ry)) * 4); }
@@ -64,13 +64,14 @@ export function buildZone(scene, K, zone) {
   }
   function bunker(x0, x1, z0, z1, h, o = {}) { // module préfabriqué : base béton, toit voûté, petites fenêtres ambrées
     const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = x1 - x0, d = z1 - z0, along = w >= d, L = along ? w : d, S = along ? d : w, c = o.c ?? [0x8a8f92, 0x9a9688, 0x7f8478][rnd(3) | 0], wh = Math.max(2.6, h - S / 2);
-    put('panel', rbox(w + .6, .7, d + .6, .1), M4(cx, .35, cz), 0x6e6a62); put('panel', rbox(w, wh, d, .15), M4(cx, wh / 2, cz), c);
+    K.mute = 1; put('panel', rbox(w + .6, .7, d + .6, .1), M4(cx, .35, cz), 0x6e6a62); put('panel', rbox(w, wh, d, .15), M4(cx, wh / 2, cz), c); K.mute = 0;
+    SF.push({ k: 'vol', x0, x1, z0, z1, h: wh, main: along ? 's' : 'e', door: along ? cx + w * .25 : cz + d * .25, win: .65, tint: c, cap: 0 });
     const roof = new THREE.CylinderGeometry(S / 2, S / 2, L, 18, 1, false, 0, Math.PI); roof.rotateZ(H); if (!along) roof.rotateY(H); put('panel', roof, M4(cx, wh, cz, 0, along ? -H : 0, 0), new THREE.Color(c).multiplyScalar(.85));
     for (let i = 0; i <= Math.floor(L / 2.2); i++) { const u = -L / 2 + i * L / Math.floor(L / 2.2); const rib = new THREE.TorusGeometry(S / 2 + .05, .07, 4, 18, Math.PI); put('panel', rib, M4(cx + (along ? u : 0), wh, cz + (along ? 0 : u), 0, along ? H : 0, 0), 0x4a4d50); }
     col(cx, (wh + S / 2) / 2, cz, w, wh + S / 2, d);
-    const win = (fx, fz, Ln, al) => { const n = Math.max(1, Math.round(Ln / 4)); for (let i = 0; i < n; i++) { const u = -Ln / 2 + Ln * (i + .5) / n; put('glow', al ? new THREE.BoxGeometry(.9, .45, .05) : new THREE.BoxGeometry(.05, .45, .9), M4(fx + (al ? u : 0), wh * .62, fz + (al ? 0 : u)), rnd() < .7 ? 0xffb35a : 0x8fd0ff); } };
+    const win = (fx, fz, Ln, al) => { const n = Math.max(1, Math.round(Ln / 4)); for (let i = 0; i < n; i++) { const u = -Ln / 2 + Ln * (i + .5) / n; if (!K.mute) K.mute = 2; put('glow', al ? new THREE.BoxGeometry(.9, .45, .05) : new THREE.BoxGeometry(.05, .45, .9), M4(fx + (al ? u : 0), wh * .62, fz + (al ? 0 : u)), rnd() < .7 ? 0xffb35a : 0x8fd0ff); if (K.mute === 2) K.mute = 0; } }; /* hublots remplacés par les baies du kit */
     win(cx, z1 + .03, w - 2, true); win(cx, z0 - .03, w - 2, true); win(x1 + .03, cz, d - 2, false); win(x0 - .03, cz, d - 2, false);
-    put('panel', rbox(1.6, 2.3, .25, .05), M4(along ? cx + w * .25 : x1 + .1, 1.15, along ? z1 + .1 : cz + d * .25, 0, along ? 0 : H, 0), 0x3a3c3e);
+    muet(() => put('panel', rbox(1.6, 2.3, .25, .05), M4(along ? cx + w * .25 : x1 + .1, 1.15, along ? z1 + .1 : cz + d * .25, 0, along ? 0 : H, 0), 0x3a3c3e)); /* porte : sas du kit */
     put('panel', rbox(1.6, .8, 1.2, .1), M4(cx - w * .2, wh + S / 2 - .05, cz), 0x5a5e60); if (rnd() < .5) { beam('panel', V(cx + w * .3, wh + S * .4, cz), V(cx + w * .3, wh + S * .4 + 4, cz), .07, 0x555a5e); put('glow', new THREE.SphereGeometry(.12, 8, 6), M4(cx + w * .3, wh + S * .4 + 4.1, cz), 0xff3020); }
     if (o.sign) text(o.sign, Math.min(L - 1, 5), .9, '#ffb35a', along ? cx : (o.sf === 'w' ? x0 - .3 : x1 + .3), wh * .85, along ? (o.sf === 'n' ? z0 - .3 : z1 + .3) : cz, along ? (o.sf === 'n' ? Math.PI : 0) : (o.sf === 'w' ? -H : H));
   }
@@ -90,7 +91,7 @@ export function buildZone(scene, K, zone) {
   const ANIM = [], W2 = { glace, ocean, orbitale, jungle, epave, volcan };
   if (zone === 'colonie') colonie(); else if (zone === 'desert') desert(); else if (zone === 'temple') temple(); else if (W2[zone]) { W2[zone](); details(zone); } else station();
   K.flush(g);
-  return { group: g, boxes: boxes.slice(), clock: null, pts, anim: ANIM.length ? (dt, cp, t) => { for (const f of ANIM) f(dt, cp, t); } : null };
+  return { group: g, boxes: boxes.slice(), clock: null, pts, sf: SF, anim: ANIM.length ? (dt, cp, t) => { for (const f of ANIM) f(dt, cp, t); } : null };
 
   // ================= Nouvelle-Kepler : la colonie sous son bouclier =================
   function colonie() {
@@ -129,7 +130,7 @@ export function buildZone(scene, K, zone) {
     // ruches : monticules percés de terriers
     const hive = (x, z, r) => { for (let i = 0; i < 6; i++) { const a = rnd(7), d = rnd(0, r * .6), rr = r * rnd(.4, .75), px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; put('ruche', new THREE.SphereGeometry(rr, 14, 9, 0, Math.PI * 2, 0, H * 1.1), M4(px, -rr * .15, pz, 0, rnd(3), 0, 1, rnd(.7, 1.1), 1), new THREE.Color(0xc89a70).multiplyScalar(rnd(.8, 1.05))); for (let k = 0; k < 3; k++) { const b = rnd(7), e = rnd(.25, .7); put('panel', new THREE.CircleGeometry(rr * .16, 10), M4(px + Math.cos(b) * rr * Math.cos(e) * .98, rr * Math.sin(e) * .85, pz + Math.sin(b) * rr * Math.cos(e) * .98, 0, Math.atan2(Math.cos(b), Math.sin(b)), 0), 0x120a06); } } col(x, r * .35, z, r * 1.5, r * .7, r * 1.5); };
     for (const [x, z, r] of [[-60, -30, 7], [64, -60, 8], [-30, 60, 6], [50, 30, 6], [-75, 90, 7], [-10, -128, 5], [70, -128, 6]]) hive(x, z, r);
-    for (const [x, z, w, d] of [[-26, -99, 2, 36], [26, -99, 2, 36], [-17, -117, 16, 2], [17, -117, 16, 2]]) B('panel', w, 7, d, x, 0, z, { c: 0x7e7a70, hit: 1, s: 3 });
+    for (const [x, z, w, d] of [[-26, -99, 2, 36], [26, -99, 2, 36], [-17, -117, 16, 2], [17, -117, 16, 2]]) { muet(() => B('panel', w, 7, d, x, 0, z, { c: 0x7e7a70, hit: 1, s: 3 })); SF.push({ k: 'vol', x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, h: 7, win: 0, tint: 0x8a867a }); }
     for (const [x, z] of [[-26, -117], [26, -117], [-26, -81], [26, -81]]) { cyl('panel', 1.3, 1.5, 10, x, 0, z, 0x6e6a62, 8); put('panel', new THREE.CylinderGeometry(1.9, 1.9, 1.4, 8), M4(x, 10.5, z), 0x5a5650); put('glow', new THREE.BoxGeometry(.6, .3, .3), M4(x, 11.4, z + 1.4), 0xfff0c0); col(x, 5.5, z, 3.5, 11, 3.5); }
     // les deux foreuses khar
     for (const [x, z] of [[-40, -110], [40, -115]]) { cyl('alien', 5, 6.5, 2, x, 0, z, 0x4a3a40, 8); for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2; beam('alien', V(x + Math.sin(a) * 5, 0, z + Math.cos(a) * 5), V(x, 22, z), .7, 0x3a2a32); } cyl('alien', 1.2, 1.6, 16, x, 2, z, 0x5a4048, 10); put('glow', new THREE.CylinderGeometry(.5, .5, 14, 10), M4(x, 9, z), 0xff3fd0); put('glow', new THREE.TorusGeometry(2.2, .14, 8, 24).rotateX(H), M4(x, 12, z), 0xff3fd0); col(x, 2, z, 9, 4, 9); }
@@ -167,7 +168,7 @@ export function buildZone(scene, K, zone) {
     const D = 0x3a3f44, L = 0x8a9096;
     // sol du hangar et murs
     B('deck', 90, .1, 170, 0, -.09, 10, { c: 0x9a9ea2, s: 5 });
-    for (const [x, z, w, d] of [[-44, 10, 2, 170], [44, 10, 2, 170], [0, -74, 90, 2], [0, 94, 90, 2]]) B('deck', w, 16, d, x, 0, z, { c: 0x6a6e72, hit: 1, s: 4 });
+    for (const [x, z, w, d, f] of [[-44, 10, 2, 170, 'e'], [44, 10, 2, 170, 'w'], [0, -74, 90, 2, 's'], [0, 94, 90, 2, 'n']]) { muet(() => B('deck', w, 16, d, x, 0, z, { c: 0x6a6e72, hit: 1, s: 4 })); SF.push({ k: 'vol', x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, h: 16, sides: [f], win: 0, tint: 0x70757a, nocap: 1 }); }
     // grande baie vitrée sur la géante gazeuse (côté est, au-dessus du pont)
     for (let z = -70; z <= 90; z += 10) for (const sx of [-1, 1]) { beam('panel', V(sx * 43, 0, z), V(sx * 38, 16, z), .9, 0x2a2d30); beam('panel', V(sx * 43, 0, z), V(sx * 39, 3, z), 1.3, 0x222528); put('glow', new THREE.BoxGeometry(.6, .25, .6), M4(sx * 38.6, 14.4, z), 0xffa040); if ((z / 10 | 0) % 2) put('glow', new THREE.SphereGeometry(.22, 8, 6), M4(sx * 42.8, 6, z + 5), 0xff2a1a); }
     for (let z = -60; z < 90; z += 20) for (const x of [-18, 0, 18]) put('glow', new THREE.BoxGeometry(3.2, .2, .6), M4(x, 15.2, z), 0xffb060);
@@ -176,16 +177,16 @@ export function buildZone(scene, K, zone) {
     { const m = new THREE.Mesh(new THREE.PlaneGeometry(88, 168), new THREE.MeshBasicMaterial({ color: 0x3fb6ff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); m.rotation.x = -H; m.position.set(0, 16.2, 10); g.add(m); }
     // le hangar : vaisseaux, passerelles, caisses
     parked('truck', -20, 60, H, 1.5); parked('truck', 21, 30, H + .2, 1.5); parked('jeep', -22, 8, -H * .9, 1.4); parked('jeep', 24, 64, H, 1.4); parked('pick', 22, 6, H * .9, 1.3);
-    for (const z of [70, 40, 10]) { beam('panel', V(-36, 6, z - 8), V(-36, 6, z + 8), .5, L); for (const zz of [z - 8, z + 8]) beam('panel', V(-36, 0, zz), V(-36, 6, zz), .3, L); B('panel', 3, .2, 18, -36, 6, z, { c: D }); }
+    for (const z of [70, 40, 10]) { beam('panel', V(-36, 6, z - 8), V(-36, 6, z + 8), .5, L); for (const zz of [z - 8, z + 8]) beam('panel', V(-36, 0, zz), V(-36, 6, zz), .3, L); muet(() => B('panel', 3, .2, 18, -36, 6, z, { c: D })); for (let i = 0; i < 6; i++) SF.push({ k: 'grille', x: -36, y: 6, z: z - 7.5 + i * 3 }); }
     for (const [x, z, s] of [[8, 74, 1.2], [9.3, 74, 1], [8.6, 75.3, .9], [-8, 50, 1.2], [-6.7, 50, 1], [10, 0, 1.2], [-10, -6, 1.2], [30, 70, 1.1], [32, 50, 1.2], [-30, 30, 1.2], [6, 30, 1.1], [-6, 20, 1.1]]) crate(x, z, s);
     container(30, 84, 0, 0x6a6e72); container(-30, 84, 0, 0x7a5a3a); container(34, -2, H, 0x3a5a7a);
     [[-3, 64, 0], [3, 44, 0], [-4, 24, 0], [4, -4, 0], [-12, -20, H], [12, -20, H]].forEach(a => barrier(...a));
     for (let z = 80; z > -60; z -= 14) { post(-12, z, 0xff4030); post(12, z - 7, 0xffa040); } for (let z = 86; z > -30; z -= 4) for (const x of [-7, 7]) put('glow', new THREE.BoxGeometry(1.4, .02, .25), M4(x, .02, z), 0xffc020);
     text('HANGAR B · ÉGIDE', 10, 1.4, '#ffb060', 0, 12, 93, Math.PI); text('PONT DE COMMANDEMENT', 9, 1.2, '#ffcf7a', 0, 8, -32.9, 0);
     // séparation vers le pont de commandement : une cloison avec trois passages
-    for (const [x, w] of [[-34, 20], [0, 32], [34, 20]]) B('deck', w, 16, 2, x, 0, -34, { c: 0x6a6e72, hit: 1, s: 4 }); for (const x of [-20, 20]) { put('glow', new THREE.BoxGeometry(6, .2, 2.1), M4(x, 4.4, -34), 0x3fd2ff); }
+    for (const [x, w] of [[-34, 20], [0, 32], [34, 20]]) { muet(() => B('deck', w, 16, 2, x, 0, -34, { c: 0x6a6e72, hit: 1, s: 4 })); SF.push({ k: 'vol', x0: x - w / 2, x1: x + w / 2, z0: -35, z1: -33, h: 16, sides: ['n', 's'], win: 0, tint: 0x70757a, nocap: 1 }); } for (const x of [-20, 20]) { put('glow', new THREE.BoxGeometry(6, .2, 2.1), M4(x, 4.4, -34), 0x3fd2ff); }
     // pont de commandement : consoles, deux cœurs de balise, l'estrade du Prélat
-    for (const [x, z] of [[-26, -48], [26, -48], [-26, -62], [26, -62], [-10, -44], [10, -44]]) { B('panel', 4, 1.1, 1.6, x, 0, z, { c: D, hit: 1 }); put('glow', new THREE.BoxGeometry(3.6, .9, .05), M4(x, 1.6, z + .5, -.5, 0), 0x4fd0ff); }
+    for (const [x, z] of [[-26, -48], [26, -48], [-26, -62], [26, -62], [-10, -44], [10, -44]]) { muet(() => { B('panel', 4, 1.1, 1.6, x, 0, z, { c: D, hit: 1 }); put('glow', new THREE.BoxGeometry(3.6, .9, .05), M4(x, 1.6, z + .5, -.5, 0), 0x4fd0ff); }); SF.push({ k: 'terminal', x, z, ry: 0 }); }
     B('panel', 16, .6, 10, 0, 0, -64, { c: 0x2e3236 }); put('glow', new THREE.BoxGeometry(16.2, .08, 10.2), M4(0, .62, -64), 0xff3fd0);
     pts.huts = [hut(-30, 50, 9, 8, { door: 'e', c: 0x9aa0a6 })];
     Object.assign(pts, { hostages: [[-31, 47], [-28, 52], [8, -46.5], [-8, -46.5]], intel: [[-33, 62], [33, 20], [-8, -14]], reach: [0, -30, 8], relays: [[-16, -58], [16, -58]], varga: [0, -62], ride: [[4, 84, 0, 'quad'], [-6, 84, 0, 'moto']], med: [[-30, 51], [0, 60], [-20, 20], [20, -10], [-30, -54], [30, -54]] });
