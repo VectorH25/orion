@@ -44,18 +44,18 @@ export async function poseSF(group, liste) {
   const P = {}, add = (part, m, c) => (P[part] ||= []).push({ m, c }), mt = (x, y, z, ry, sx = 1, sy = 1, sz = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(sx, sy, sz));
   for (const e of liste) {
     if (e.k === 'vol') {
-      const sides = e.sides || ['n', 's', 'e', 'w'], H = e.h, rows = Math.max(1, Math.round(H / 3.2)), hm = H / rows;
+      const sides = e.sides || ['n', 's', 'e', 'w'], H = e.h, MW = e.nocap ? 6 : 3, rows = Math.max(1, Math.round(H / (e.nocap ? 4 : 3.2))), hm = H / rows; /* grands murs du hangar : panneaux à l'échelle du lieu (6 × 4 m) */
       for (const f of sides) {
-        const alongX = f === 'n' || f === 's', a0 = alongX ? e.x0 : e.z0, a1 = alongX ? e.x1 : e.z1, L = a1 - a0, n = Math.max(1, Math.round(L / 3)), wm = L / n, ry = ORI[f];
+        const alongX = f === 'n' || f === 's', a0 = alongX ? e.x0 : e.z0, a1 = alongX ? e.x1 : e.z1, L = a1 - a0, n = Math.max(1, Math.round(L / MW)), wm = L / n, ry = ORI[f];
         let porte = -1; if (e.main === f) { const du = (e.door ?? (a0 + a1) / 2); porte = Math.max(0, Math.min(n - 1, Math.floor((du - a0) / wm))); }
         for (let i = 0; i < n; i++) for (let r = 0; r < rows; r++) {
           const u = alongX ? (f === 's' ? a0 + wm * (i + .5) : a1 - wm * (i + .5)) : (f === 'e' ? a1 - wm * (i + .5) : a0 + wm * (i + .5)), ii = alongX ? (f === 's' ? i : n - 1 - i) : (f === 'e' ? n - 1 - i : i);
           const x = alongX ? u : (f === 'e' ? e.x1 : e.x0), z = alongX ? (f === 's' ? e.z1 : e.z0) : u;
           const part = r === 0 && ii === porte ? 'sas' : hash(x, r, z) < (r === 0 ? e.win * .6 : e.win) ? 'baie' : 'mur';
-          add(part, mt(x, r * hm, z, ry, wm / 3, hm / 3.2, 1), e.tint);
+          add(e.nocap ? part + '_g' : part, mt(x, r * hm, z, ry, wm / 3, hm / 3.2, 1), e.tint); /* grands murs intérieurs : sans ombre portée */
         }
         if (!e.nocap) add('corniche', mt(alongX ? (a0 + a1) / 2 : (f === 'e' ? e.x1 : e.x0), H - .3, alongX ? (f === 's' ? e.z1 : e.z0) : (a0 + a1) / 2, ry, L / 3, 1, 1), e.tint);
-        add('socle', mt(alongX ? (a0 + a1) / 2 : (f === 'e' ? e.x1 : e.x0), 0, alongX ? (f === 's' ? e.z1 : e.z0) : (a0 + a1) / 2, ry, L / 3, 1, 1), e.tint);
+        add(e.nocap ? 'socle_g' : 'socle', mt(alongX ? (a0 + a1) / 2 : (f === 'e' ? e.x1 : e.x0), 0, alongX ? (f === 's' ? e.z1 : e.z0) : (a0 + a1) / 2, ry, L / 3, 1, 1), e.tint);
       }
       if (!e.sides) for (const [cx, cz] of [[e.x0 + .12, e.z0 + .12], [e.x1 - .12, e.z0 + .12], [e.x0 + .12, e.z1 - .12], [e.x1 - .12, e.z1 - .12]]) add('angle', mt(cx, 0, cz, 0, 1, H / 3.2, 1), e.tint);
     }
@@ -68,9 +68,9 @@ export async function poseSF(group, liste) {
   }
   const col = new THREE.Color(), gros = { mur: 1, baie: 1, sas: 1, angle: 1, fret: 1, corniche: 1 };
   for (const [part, L] of Object.entries(P)) {
-    const geos = K[part]; if (!geos) continue;
+    const base = part.replace(/_g$/, ''), geos = K[base]; if (!geos) continue;
     for (const [mn, g] of Object.entries(geos)) {
-      if (part === 'grille' && mn === 'sf_grille' && !g.attributes.uv) { const p = g.attributes.position, uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { uv[i * 2] = p.getX(i) / 3 + .5; uv[i * 2 + 1] = p.getZ(i) / 3 + .5; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
+      if (base === 'grille' && mn === 'sf_grille' && !g.attributes.uv) { const p = g.attributes.position, uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { uv[i * 2] = p.getX(i) / 3 + .5; uv[i * 2 + 1] = p.getZ(i) / 3 + .5; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
       const im = new THREE.InstancedMesh(g, (MATS[mn] || MATS.sf_peint)(), L.length);
       L.forEach((e, i) => { im.setMatrixAt(i, e.m); im.setColorAt(i, mn === 'sf_peint' ? col.set(e.c ?? 0xffffff) : col.setRGB(1, 1, 1)); });
       im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.castShadow = !!gros[part] && (mn === 'sf_peint' || mn === 'sf_metal'); im.receiveShadow = true; im.computeBoundingSphere(); im.userData.glb = 'sf_' + part; group.add(im);
