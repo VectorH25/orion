@@ -54,9 +54,8 @@ def nervures(r):  # montants de bord et bandeau, en saillie, chanfreinés
 # --- mur : deux plaques blindées chanfreinées, joints en creux, évent
 r = racine('mur'); fond(r); nervures(r)
 boite(r, 'sf_peint', -W + .1, W - .1, -.06, .04, .12, 1.52, bv=.06); boite(r, 'sf_peint', -W + .1, W - .1, -.06, .04, 1.74, 3.08, bv=.06)
-boite(r, 'sf_peint', -W + .35, -.05, -.09, -.04, 2.1, 2.9, bv=.03)   # plaque de renfort
 boite(r, 'sf_noir', .35, 1.05, -.075, -.02, .38, .72)                   # évent
-for i in range(5): boite(r, 'sf_metal', .37, 1.03, -.09, -.06, .42 + i * .065, .445 + i * .065)
+for i in range(2): boite(r, 'sf_metal', .37, 1.03, -.09, -.06, .48 + i * .13, .51 + i * .13)   # lames d'évent (allégé)
 
 # --- baie : ouverture profonde, tableau chanfreiné, vitre bleu-acier en retrait, meneau anguleux
 r = racine('baie'); fond(r, .24); nervures(r)
