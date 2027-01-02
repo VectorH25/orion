@@ -16,8 +16,13 @@ const FAM = {
   des: { w: { 0: 1.5, 1: 2, 2: 1.5, 9: 3.5, 12: 2.5, 14: .8, 15: .8 }, herbe: .05, teinteH: 0x9a8a5a },
   tem: { w: { 1: 2.5, 2: 2.5, 9: 3, 12: 3, 0: .6 }, herbe: .2, teinteH: 0x8a8050 },
   sta: { w: { 0: 3, 1: 2.5, 2: .8, 6: 1.5, 14: 2, 15: 2.2, 12: .6 }, herbe: 0, teinteH: 0x6e8a3c },
+  gla: { w: { 1: 1.5, 2: 2.5, 3: 1.5, 12: 2, 15: 1, 14: .8, 0: 1 }, herbe: 0, teinteH: 0x6e8a3c },
+  oce: { w: { 0: 3, 1: 2, 3: 2, 6: 1.6, 14: 1.6, 15: 2, 12: .8 }, herbe: 0, teinteH: 0x6e8a3c },
+  jun: { w: { 1: 2, 2: 1, 4: 3, 7: 3, 12: 1.5, 0: .8, 15: .6 }, herbe: 1.2, teinteH: 0x4e6e34 },
+  epa: { w: { 0: 3, 1: 2.5, 2: 2, 12: 3, 15: 1.5, 14: .8, 6: 1 }, herbe: .05, teinteH: 0x7a7a50 },
+  vol: { w: { 0: 1.5, 1: 3, 2: 3, 12: 3.5, 15: .8, 14: .6 }, herbe: 0, teinteH: 0x6e8a3c },
 };
-const FAM_DE = { colonie: 'col', desert: 'des', temple: 'tem', station: 'sta', town: 'alp', besac: 'alp', belf: 'alp', mont: 'alp', orn: 'alp', mort: 'alp', mout: 'alp', vau: 'alp', kra: 'urb', ita: 'med', alg: 'med', tun: 'med', val: 'med', adria: 'med', nyc: 'nyc', kyo: 'kyo' };
+const FAM_DE = { colonie: 'col', desert: 'des', temple: 'tem', station: 'sta', glace: 'gla', ocean: 'oce', orbitale: 'sta', jungle: 'jun', epave: 'epa', volcan: 'vol', town: 'alp', besac: 'alp', belf: 'alp', mont: 'alp', orn: 'alp', mort: 'alp', mout: 'alp', vau: 'alp', kra: 'urb', ita: 'med', alg: 'med', tun: 'med', val: 'med', adria: 'med', nyc: 'nyc', kyo: 'kyo' };
 
 function atlas() {
   const c = document.createElement('canvas'); c.width = c.height = TX; const g = c.getContext('2d');
